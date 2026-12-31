@@ -1,0 +1,2115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Today | ClearMind</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --background: #fbfbfa;
+      --content: #f2f1ee;
+      --card: #ffffff;
+      --sidebar: #f6f5f2;
+      --border: #e2e0db;
+      --foreground: #1d1c1a;
+      --muted-foreground: #625f59;
+      --placeholder: #9a958d;
+      --primary: #0070d1;
+      --primary-foreground: #ffffff;
+      --link: #0066bf;
+      --success: #1f8a4c;
+      --warning: #b4690e;
+      --error: #c4362c;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0f1011;
+        --content: #1e2024;
+        --card: #16181b;
+        --sidebar: #111214;
+        --border: #2a2d33;
+        --foreground: #f2f3f5;
+        --muted-foreground: #969ba5;
+        --placeholder: #626770;
+        --primary: #6b8afd;
+        --primary-foreground: #0f1011;
+        --link: #8ba3ff;
+        --success: #3fb977;
+        --warning: #e09f3e;
+        --error: #e56b63;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { color-scheme: light dark; }
+    body {
+      margin: 0;
+      padding: 0;
+      accent-color: var(--primary);
+      background-color: var(--background);
+      color: var(--foreground);
+      font-size: 14px;
+      line-height: 1.45;
+      font-feature-settings: "cv01", "ss03", "lnum";
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hairline token helpers (Notion / Linear / Cal.com whisper-border restraint) */
+    .hairline { border-color: color-mix(in srgb, var(--border) 62%, transparent); }
+    .hairline-strong { border-color: var(--border); }
+    .surface-subtle { background: color-mix(in srgb, var(--card) 72%, var(--background)); }
+    .surface-hover:hover { background: color-mix(in srgb, var(--foreground) 3.5%, transparent); }
+    .tint-warn-dot { background: var(--warning); }
+    .tint-err-dot { background: var(--error); }
+    .tint-ok-dot { background: var(--success); }
+    .tint-pri-dot { background: var(--primary); }
+    .soft-warn {
+      background: color-mix(in srgb, var(--warning) 9%, transparent);
+      color: var(--foreground);
+    }
+    .soft-err {
+      background: color-mix(in srgb, var(--error) 8%, transparent);
+      color: var(--error);
+    }
+    .soft-ok {
+      background: color-mix(in srgb, var(--success) 10%, transparent);
+      color: var(--success);
+    }
+    .soft-pri {
+      background: color-mix(in srgb, var(--primary) 10%, transparent);
+      color: var(--link);
+    }
+    .pill-muted {
+      background: color-mix(in srgb, var(--foreground) 5%, transparent);
+      color: var(--muted-foreground);
+    }
+    .card-whisper {
+      background: var(--card);
+      border: 1px solid color-mix(in srgb, var(--border) 68%, transparent);
+      box-shadow:
+        0 1px 2px color-mix(in srgb, var(--foreground) 3%, transparent),
+        0 6px 20px color-mix(in srgb, var(--foreground) 2.5%, transparent);
+    }
+
+    /* Compressed display tracking (Notion / Linear / Cal.com) */
+    .display-tight { letter-spacing: -0.03em; line-height: 1.08; }
+    .heading-tight { letter-spacing: -0.02em; line-height: 1.2; }
+
+    /* Things-3-inspired circular check ring */
+    .check-ring {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      border: 1.5px solid color-mix(in srgb, var(--muted-foreground) 60%, transparent);
+      background: transparent;
+      display: inline-grid;
+      place-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 140ms ease, background-color 140ms ease, transform 120ms ease;
+    }
+    .check-ring:hover {
+      border-color: var(--primary);
+      background: color-mix(in srgb, var(--primary) 8%, transparent);
+    }
+    .check-ring::after {
+      content: "";
+      width: 9px;
+      height: 5px;
+      border-left: 1.8px solid var(--primary-foreground);
+      border-bottom: 1.8px solid var(--primary-foreground);
+      transform: rotate(-45deg) scale(0);
+      margin-top: -1px;
+      transition: transform 140ms ease;
+    }
+    .check-ring:checked {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .check-ring:checked::after {
+      transform: rotate(-45deg) scale(1);
+    }
+    .check-ring:active { transform: scale(0.9); }
+
+    /* Subtle hover-reveal row action (keeps resting rows whisper-quiet) */
+    .row-actions {
+      opacity: 0;
+      transition: opacity 120ms ease;
+    }
+    .task-row:hover .row-actions,
+    .task-row:focus-within .row-actions {
+      opacity: 1;
+    }
+    @media (hover: none) {
+      .row-actions { opacity: 1; }
+    }
+
+    /* Accessible focus */
+    :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Active nav indicator (color + left bar, WCAG 1.4.1) */
+    .nav-item[aria-current="page"] {
+      background: color-mix(in srgb, var(--foreground) 6%, transparent);
+      color: var(--foreground);
+      font-weight: 600;
+      box-shadow: inset 2.5px 0 0 var(--primary);
+    }
+    .nav-pill[aria-current="page"] {
+      background: color-mix(in srgb, var(--primary) 12%, transparent);
+      color: var(--foreground);
+      border-color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Skip link & visually hidden */
+    .skip-link {
+      position: absolute;
+      inset-block-start: -100%;
+      inset-inline-start: 0.75rem;
+      z-index: 100;
+      padding: 0.5rem 0.875rem;
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-radius: 0.5rem;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .skip-link:focus { inset-block-start: 0.75rem; }
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      width: 1px !important;
+      height: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    /* Native <dialog> */
+    dialog:modal {
+      overscroll-behavior: contain;
+      max-width: min(31rem, calc(100dvw - 1.5rem));
+      max-height: calc(100dvh - 2rem);
+      width: 100%;
+      padding: 0;
+      border: 1px solid color-mix(in srgb, var(--border) 75%, transparent);
+      border-radius: 0.875rem;
+      background: var(--card);
+      color: var(--foreground);
+      box-shadow:
+        0 4px 12px color-mix(in srgb, var(--foreground) 8%, transparent),
+        0 24px 60px color-mix(in srgb, var(--foreground) 18%, transparent);
+    }
+    dialog::backdrop {
+      overflow: hidden;
+      overscroll-behavior: contain;
+      background: color-mix(in srgb, var(--foreground) 32%, transparent);
+      backdrop-filter: blur(3px);
+    }
+    dialog[open] { display: flex; flex-direction: column; }
+
+    /* Mobile popover menu */
+    #mobile-nav-popover {
+      position: fixed;
+      inset: 3.25rem 0.75rem auto 0.75rem;
+      margin: 0;
+      max-height: calc(100dvh - 4rem);
+      overflow-y: auto;
+      border-radius: 0.875rem;
+      border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+      background: var(--card);
+      color: var(--foreground);
+      box-shadow: 0 20px 50px color-mix(in srgb, var(--foreground) 20%, transparent);
+    }
+    @supports not selector(:popover-open) {
+      [popover]:not(.\:popover-open) { display: none; }
+    }
+
+    /* Validation after interaction */
+    .error-msg {
+      display: none;
+      color: var(--error);
+      font-size: 12px;
+      margin-top: 0.25rem;
+    }
+    :is(input, select, textarea):user-invalid { border-color: var(--error); }
+    :is(input, select, textarea):user-invalid + .error-msg { display: block; }
+
+    /* Progress hairline */
+    progress {
+      appearance: none;
+      -webkit-appearance: none;
+      border: none;
+      border-radius: 9999px;
+      overflow: hidden;
+      background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    }
+    progress::-webkit-progress-bar {
+      background: color-mix(in srgb, var(--foreground) 8%, transparent);
+      border-radius: 9999px;
+    }
+    progress::-webkit-progress-value {
+      background: var(--primary);
+      border-radius: 9999px;
+    }
+    progress::-moz-progress-bar {
+      background: var(--primary);
+      border-radius: 9999px;
+    }
+
+    /* Keycap hint */
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 4px;
+      border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+      background: color-mix(in srgb, var(--foreground) 4%, transparent);
+      color: var(--muted-foreground);
+    }
+
+    /* Spec notes overlay (hidden by default) */
+    body:not(.show-specs) .spec-tag { display: none !important; }
+    .spec-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.35;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px dashed color-mix(in srgb, var(--primary) 45%, var(--border));
+      background: color-mix(in srgb, var(--primary) 7%, var(--card));
+      color: var(--link);
+    }
+
+    /* Subtle hero dot grid on Sign-In only (Vercel / Linear inspired) */
+    .dot-field {
+      background-image: radial-gradient(color-mix(in srgb, var(--foreground) 9%, transparent) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    @media (forced-colors: active) {
+      .nav-item[aria-current="page"] { outline: 2px solid Highlight; outline-offset: -2px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)]">
+  <a href="#page-heading" class="skip-link">Skip to content</a>
+  <div id="live-announcer" aria-live="polite" class="visually-hidden"></div>
+  <div id="toast-bar" class="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-5 sm:max-w-xs z-50 pointer-events-none flex flex-col gap-2" aria-live="polite"></div>
+
+  <div id="app-root" class="min-h-[100dvh]"></div>
+
+  <dialog id="modal-host" closedby="any" aria-labelledby="modal-host-title">
+    <div id="modal-host-body"></div>
+  </dialog>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const TODAY = '2026-12-31';
+      const CONTEXTS = ['@calls', '@computer', '@errands', '@home', '@office'];
+      const ROUTES = [
+        { id: 'today', label: 'Today', icon: 'sun' },
+        { id: 'inbox', label: 'Inbox', icon: 'inbox' },
+        { id: 'process', label: 'Process', icon: 'layers' },
+        { id: 'projects', label: 'Projects', icon: 'folder' },
+        { id: 'actions', label: 'Actions', icon: 'checkCircle' },
+        { id: 'waiting', label: 'Waiting', icon: 'clock' },
+        { id: 'someday', label: 'Someday', icon: 'sparkles' },
+        { id: 'review', label: 'Review', icon: 'clipboard' },
+      ];
+      const TRIGGERS = ['Agreements', 'Calls', 'Follow-ups', 'Events', 'Ideas', 'Errands'];
+      const REVIEW_STEPS = [
+        { id: 's1', title: 'Brain dump to Inbox', metric: null },
+        { id: 's2', title: 'Process inbox to zero', metric: 'inbox' },
+        { id: 's3', title: 'Review recent daily notes', metric: null },
+        { id: 's4', title: 'Check today’s calendar', metric: 'overdue' },
+        { id: 's5', title: 'Review active projects', metric: 'stalled' },
+        { id: 's6', title: 'Follow up on Waiting For', metric: 'waiting' },
+        { id: 's7', title: 'Check routines & checklists', metric: null },
+        { id: 's8', title: 'Scan upcoming calendar', metric: 'upcoming' },
+        { id: 's9', title: 'Prune Next Actions', metric: 'openActions' },
+        { id: 's10', title: 'Review Someday / Maybe', metric: 'someday' },
+      ];
+
+      const USERS = {
+        'dev-alice': { userId: 'dev-alice', name: 'Alice Chen', initials: 'AC' },
+        'dev-bob': { userId: 'dev-bob', name: 'Bob Rivera', initials: 'BR' },
+      };
+
+      const ICONS = {
+        sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+        inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+        layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+        folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+        checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.4 2.4L15.8 9.5"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/>',
+        sparkles: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+        clipboard: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
+        listPlus: '<path d="M11 12H3M16 6H3M16 18H3M18 9v6M21 12h-6"/>',
+        calendarClock: '<path d="M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5M16 2v4M8 2v4M3 10h5"/><path d="M17.5 17.5 16 16.3V14"/><circle cx="16" cy="16" r="5.5"/>',
+        calendar: '<path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+        plus: '<path d="M5 12h14M12 5v14"/>',
+        chevronRight: '<path d="m9 18 6-6-6-6"/>',
+        chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+        trash: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+        book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+        zap: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+        users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+        link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+        menu: '<line x1="4" x2="20" y1="7" y2="7"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="17" y2="17"/>',
+        x: '<path d="M18 6 6 18M6 6l12 12"/>',
+        code: '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>',
+        rotateCcw: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+        key: '<circle cx="7.5" cy="15.5" r="5"/><path d="m20.5 2.5-9.4 9.4M15 8l3 3L21.5 7.5l-3-3"/>',
+        shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        logOut: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+        cornerUpRight: '<polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+      };
+
+      const icon = (name, cls = 'w-4 h-4') =>
+        `<svg class="${cls} shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
+
+      const esc = (s) => String(s ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+      const safeUrl = (u) => {
+        try { const p = new URL(u); return p.protocol === 'https:' || p.protocol === 'http:' ? p.href : ''; }
+        catch { return ''; }
+      };
+
+      const uid = (p) => `${p}_${Math.random().toString(36).slice(2, 8)}`;
+      const daysBetween = (a, b) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
+      const fmtDate = (iso) => iso ? new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }) : '';
+      const fmtTime = (iso) => iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : '';
+
+      function seedUserData(userId) {
+        if (userId === 'dev-bob') {
+          return {
+            inbox: [{ id: 'b_in1', title: 'Compare standing desk frames before winter sale ends', notes: 'Check 60" frame warranty.', source_url: '', created_at: '2026-12-30T16:10:00Z', processed_at: null, disposition: null, ref_note: '' }],
+            projects: [{ id: 'b_p1', title: 'Publish Q1 design system notes', outcome: 'Changelog shared with product teams', purpose: 'Cut duplicate button variants', plan_notes: '1. Audit icons\n2. Draft notes\n3. Share', due_date: '2027-01-12', status: 'active', created_at: '2026-12-22', done_at: null }],
+            actions: [
+              { id: 'b_a1', project_id: 'b_p1', context: '@computer', title: 'Export icon spacing diff from Figma', notes: '', schedule_kind: 'due_by', schedule_date: '2026-12-31', status: 'open', waiting_for_label: '', delegated_at: null, created_at: '2026-12-27', done_at: null },
+              { id: 'b_a2', project_id: null, context: '@calls', title: 'Confirm dentist cleaning time', notes: '', schedule_kind: 'asap', schedule_date: null, status: 'open', waiting_for_label: '', delegated_at: null, created_at: '2026-12-28', done_at: null },
+            ],
+            someday: [{ id: 'b_s1', title: 'Weekend woodworking joinery class', notes: '', source_url: '', review_mode: 'future_date', review_date: '2027-02-01', archived_at: null }],
+            weeklyReview: { current: { started_at: '2026-12-31T08:00:00Z', steps: {} }, history: [{ completed_at: '2026-12-24T17:15:00Z', steps_count: 10 }] },
+          };
+        }
+        return {
+          inbox: [
+            { id: 'a_in1', title: 'Compare bike & renters insurance renewal quote', notes: 'Up 14%; auto-renews Jan 15.', source_url: 'https://example.com/insurance-renewal', created_at: '2026-12-30T19:40:00Z', processed_at: null, disposition: null, ref_note: '' },
+            { id: 'a_in2', title: 'Ask Sam for final Q1 workshop slides', notes: 'Needed before Tuesday rehearsal.', source_url: '', created_at: '2026-12-31T04:15:00Z', processed_at: null, disposition: null, ref_note: '' },
+            { id: 'a_in3', title: 'Save slow-travel packing checklist', notes: 'For spring trip prep.', source_url: 'https://example.com/packing-checklist', created_at: '2026-12-31T04:48:00Z', processed_at: null, disposition: null, ref_note: '' },
+            { id: 'a_in4', title: 'Confirm Sunday brunch at 11am with Priya', notes: '', source_url: '', created_at: '2026-12-31T05:12:00Z', processed_at: null, disposition: null, ref_note: '' },
+            { id: 'a_in_done1', title: 'Order replacement HEPA filters', notes: '', source_url: '', created_at: '2026-12-30T14:22:00Z', processed_at: '2026-12-30T15:05:00Z', disposition: 'done_2m', ref_note: '' },
+          ],
+          projects: [
+            { id: 'a_p1', title: 'Plan Q1 team offsite', outcome: 'Venue booked, dates sent, 2-day agenda approved', purpose: 'Focused time away from routine meetings', plan_notes: '- Shortlist 3 studios\n- Confirm hotel block (12 rooms)\n- Collect dietary notes', due_date: '2027-01-18', status: 'active', created_at: '2026-12-18', done_at: null },
+            { id: 'a_p2', title: 'Prepare 2026 taxes', outcome: 'All statements and receipts handed to CPA', purpose: 'File early with zero gaps', plan_notes: '- Bank CSV exports\n- Home-office receipts\n- Retirement cap check', due_date: '2027-02-15', status: 'active', created_at: '2026-12-14', done_at: null },
+            { id: 'a_p3', title: 'Refresh entryway storage', outcome: 'Coats, keys, and boots organized off the floor', purpose: 'Calm arrival on rainy days', plan_notes: 'Measure wall clearance before ordering bench.', due_date: '', status: 'active', created_at: '2026-12-20', done_at: null },
+            { id: 'a_p4', title: 'Kyoto spring trip', outcome: 'Flights, stays, and rail pass booked', purpose: 'Unplugged break with family', plan_notes: 'Decide between Kanazawa or extra days in Uji.', due_date: '2027-01-30', status: 'active', created_at: '2026-12-21', done_at: null },
+            { id: 'a_p5', title: 'Automated photo backups', outcome: 'Weekly encrypted backup tested with restore', purpose: 'Keep 10 years of photos safe', plan_notes: '', due_date: '2026-12-29', status: 'done', created_at: '2026-12-10', done_at: '2026-12-29' },
+          ],
+          actions: [
+            { id: 'a_a1', project_id: 'a_p1', context: '@computer', title: 'Confirm deposit hold with Pearl District studio', notes: '', schedule_kind: 'calendar_on', schedule_date: '2026-12-31', status: 'open', waiting_for_label: '', delegated_at: null, created_at: '2026-12-26', done_at: null },
+            { id: 'a_a2', project_id: 'a_p1', context: '@computer', title: 'Draft two-day workshop agenda outline', notes: '', schedule_kind: 'start_by', schedule_date: '2026-12-30', status: 'open', waiting_for_label: '', delegated_at: null, created_at: '2026-12-27', done_at: null },
+            { id: 'a_a3', project_id: 'a_p2', context: '@office', title: 'Download Q4 checking PDF statements', notes: '', schedule_kind: 'due_by', schedule_date: '2026-12-31', status: 'open', waiting_for_label: '', delegated_at: null, created_at: '2026-12-24', done_at: null },
+            { id: 'a_a4', project_id: null, context: '@calls', title: 'Call dentist about X-ray transfer', notes: '', schedule_kind: 'calendar_on', schedule_date: '2026-12-29', status: 'open', waiting_for_label: '', delegated_at: null, created_at: '2026-12-23', done_at: null },
+            { id: 'a_a5', project_id: null, context: '@errands', title: 'Pick up AA batteries and mailing tubes', notes: '', schedule_kind: 'asap', schedule_date: null, status: 'open', waiting_for_label: '', delegated_at: null, created_at: '2026-12-28', done_at: null },
+            { id: 'a_a6', project_id: null, context: '@home', title: 'Label basement storage bins', notes: '', schedule_kind: 'start_by', schedule_date: '2026-12-31', status: 'open', waiting_for_label: '', delegated_at: null, created_at: '2026-12-28', done_at: null },
+            { id: 'a_a7', project_id: null, context: '@calls', title: 'Call Marco about cabin keys', notes: '', schedule_kind: 'calendar_on', schedule_date: '2027-01-03', status: 'open', waiting_for_label: '', delegated_at: null, created_at: '2026-12-29', done_at: null },
+            { id: 'a_a8', project_id: 'a_p2', context: '@computer', title: 'Tax organizer packet & 2026 checklist', notes: '', schedule_kind: 'due_by', schedule_date: '2027-01-10', status: 'waiting', waiting_for_label: 'Maya', delegated_at: '2026-12-20', created_at: '2026-12-20', done_at: null },
+            { id: 'a_a9', project_id: 'a_p1', context: '@computer', title: 'Hotel block travel budget approval', notes: '', schedule_kind: 'asap', schedule_date: null, status: 'waiting', waiting_for_label: 'Jordan', delegated_at: '2026-12-28', created_at: '2026-12-28', done_at: null },
+            { id: 'a_a10', project_id: null, context: '@errands', title: 'Wool coat alteration pickup', notes: '', schedule_kind: 'due_by', schedule_date: '2027-01-04', status: 'waiting', waiting_for_label: 'Main St. Tailor', delegated_at: '2026-12-27', created_at: '2026-12-27', done_at: null },
+            { id: 'a_a11', project_id: 'a_p1', context: '@computer', title: 'Send offsite date poll', notes: '', schedule_kind: 'asap', schedule_date: null, status: 'done', waiting_for_label: '', delegated_at: null, created_at: '2026-12-22', done_at: '2026-12-30' },
+            { id: 'a_a12', project_id: 'a_p5', context: '@computer', title: 'Test restore on 2025 photo archive', notes: '', schedule_kind: 'asap', schedule_date: null, status: 'done', waiting_for_label: '', delegated_at: null, created_at: '2026-12-26', done_at: '2026-12-29' },
+          ],
+          someday: [
+            { id: 'a_s1', title: 'Home office shelving & reading corner', notes: '', source_url: '', review_mode: 'future_date', review_date: '2027-02-01', archived_at: null },
+            { id: 'a_s2', title: 'Bake sourdough weekly', notes: '', source_url: '', review_mode: 'weekly', review_date: '', archived_at: null },
+            { id: 'a_s3', title: 'Neighborhood cookbook dinner club', notes: '', source_url: '', review_mode: 'future_date', review_date: '2027-03-15', archived_at: null },
+            { id: 'a_s4', title: 'Restore 1978 Olympus OM-1 light meter', notes: '', source_url: '', review_mode: 'weekly', review_date: '', archived_at: null },
+          ],
+          weeklyReview: {
+            current: { started_at: '2026-12-31T05:30:00Z', steps: { s1: '2026-12-31T05:34:00Z' } },
+            history: [
+              { completed_at: '2026-12-24T16:40:00Z', steps_count: 10 },
+              { completed_at: '2026-12-17T18:05:00Z', steps_count: 10 },
+            ],
+          },
+        };
+      }
+
+      const state = {
+        signedIn: true,
+        publicView: 'landing', // 'landing' | 'signin'
+        currentUserId: 'dev-alice',
+        route: 'today',
+        showSpecs: false,
+        processChoice: 'action',
+        processScheduleKind: 'asap',
+        projectFilter: 'all',
+        selectedProjectId: 'a_p1',
+        mobileProjectDetailOpen: false,
+        actionContextFilter: 'all',
+        actionSort: 'schedule_date',
+        actionShowDone: false,
+        somedayFilter: 'all',
+        stores: { 'dev-alice': seedUserData('dev-alice'), 'dev-bob': seedUserData('dev-bob') },
+      };
+
+      const store = () => state.stores[state.currentUserId];
+      const principal = () => USERS[state.currentUserId];
+      const projectById = (id) => store().projects.find((p) => p.id === id) || null;
+      const openCount = (pid) => store().actions.filter((a) => a.project_id === pid && a.status === 'open').length;
+
+      function getSummary() {
+        const s = store();
+        return {
+          inbox: s.inbox.filter((i) => !i.processed_at),
+          stalled: s.projects.filter((p) => p.status === 'active' && openCount(p.id) === 0),
+          overdue: s.actions.filter((a) => a.status === 'open' && a.schedule_kind === 'calendar_on' && a.schedule_date && a.schedule_date < TODAY),
+          todayCal: s.actions.filter((a) => a.status === 'open' && a.schedule_kind === 'calendar_on' && a.schedule_date === TODAY),
+          dueToday: s.actions.filter((a) => a.status === 'open' && a.schedule_kind === 'due_by' && a.schedule_date && a.schedule_date <= TODAY),
+          startToday: s.actions.filter((a) => a.status === 'open' && a.schedule_kind === 'start_by' && a.schedule_date && a.schedule_date <= TODAY),
+          upcoming: s.actions.filter((a) => a.status === 'open' && a.schedule_kind === 'calendar_on' && a.schedule_date && a.schedule_date > TODAY),
+          openActions: s.actions.filter((a) => a.status === 'open'),
+          waiting: s.actions.filter((a) => a.status === 'waiting'),
+          someday: s.someday.filter((x) => !x.archived_at),
+        };
+      }
+
+      function announce(msg) {
+        const el = document.getElementById('live-announcer');
+        if (!el) return;
+        el.textContent = '';
+        setTimeout(() => { el.textContent = msg; }, 20);
+      }
+
+      function toast(msg) {
+        announce(msg);
+        const bar = document.getElementById('toast-bar');
+        if (!bar) return;
+        const item = document.createElement('div');
+        item.className = 'pointer-events-auto card-whisper rounded-lg px-3.5 py-2 text-xs font-medium flex items-center justify-between gap-3';
+        item.innerHTML = `<span>${esc(msg)}</span><button type="button" aria-label="Dismiss" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)]">${icon('x', 'w-3.5 h-3.5')}</button>`;
+        item.querySelector('button').addEventListener('click', () => item.remove());
+        bar.appendChild(item);
+        setTimeout(() => item.remove(), 3000);
+      }
+
+      function navigate(routeId, opts = {}) {
+        state.route = routeId;
+        state.signedIn = true;
+        if (opts.projectFilter) state.projectFilter = opts.projectFilter;
+        if (opts.selectedProjectId) { state.selectedProjectId = opts.selectedProjectId; state.mobileProjectDetailOpen = true; }
+        if (opts.contextFilter) state.actionContextFilter = opts.contextFilter;
+        const pop = document.getElementById('mobile-nav-popover');
+        if (pop?.matches(':popover-open')) { try { pop.hidePopover(); } catch {} }
+        render(true);
+      }
+
+      function switchUser(id) {
+        if (!USERS[id]) return;
+        state.currentUserId = id;
+        state.signedIn = true;
+        state.selectedProjectId = store().projects[0]?.id || null;
+        state.mobileProjectDetailOpen = false;
+        toast(`Switched to ${principal().name}`);
+        render(true);
+      }
+
+      function resetAll() {
+        state.stores = { 'dev-alice': seedUserData('dev-alice'), 'dev-bob': seedUserData('dev-bob') };
+        state.selectedProjectId = store().projects[0]?.id || null;
+        state.mobileProjectDetailOpen = false;
+        toast('Sample data reset');
+        render(false);
+      }
+
+      function completeAction(id) {
+        const a = store().actions.find((x) => x.id === id);
+        if (!a) return;
+        if (a.status === 'done') {
+          a.status = 'open'; a.done_at = null;
+          toast(`Reopened`); render(false); return;
+        }
+        a.status = 'done'; a.done_at = TODAY;
+        const proj = a.project_id ? projectById(a.project_id) : null;
+        if (proj && proj.status === 'active' && openCount(proj.id) === 0) {
+          openProjectHookModal(a, proj);
+          render(false);
+        } else {
+          toast(`Done: ${a.title}`);
+          render(false);
+        }
+      }
+
+      function scheduleChip(a) {
+        if (a.schedule_kind === 'calendar_on') {
+          const overdue = a.status === 'open' && a.schedule_date < TODAY;
+          return `<span class="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded ${overdue ? 'soft-err font-medium' : 'soft-pri'} tabular-nums">${fmtDate(a.schedule_date)}</span>`;
+        }
+        if (a.schedule_kind === 'due_by') return `<span class="text-xs px-1.5 py-0.5 rounded soft-warn tabular-nums">Due ${fmtDate(a.schedule_date)}</span>`;
+        if (a.schedule_kind === 'start_by') return `<span class="text-xs px-1.5 py-0.5 rounded pill-muted tabular-nums">Start ${fmtDate(a.schedule_date)}</span>`;
+        return '';
+      }
+
+      // Reusable native modal helper
+      const modal = document.getElementById('modal-host');
+      const modalBody = document.getElementById('modal-host-body');
+      function showModal(html, wire) {
+        modalBody.innerHTML = html;
+        modalBody.querySelectorAll('[data-close-modal]').forEach((b) => b.addEventListener('click', () => modal.close()));
+        wire(modalBody, () => modal.close());
+        modal.showModal();
+      }
+      modal.addEventListener('close', () => { modal.returnValue = ''; });
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        const outside = (e) => {
+          const r = modal.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        let downOut = false;
+        modal.addEventListener('pointerdown', (e) => { downOut = outside(e); });
+        modal.addEventListener('pointerup', (e) => { if (downOut && outside(e)) modal.close(); });
+      }
+
+      function whenSelectorHtml(prefix, selected = 'asap', dateVal = TODAY) {
+        const opts = [
+          ['asap', 'Anytime'],
+          ['start_by', 'Start by'],
+          ['due_by', 'Due by'],
+          ['calendar_on', 'Specific day'],
+        ];
+        return `
+          <fieldset class="space-y-2">
+            <legend class="text-xs font-medium text-[var(--muted-foreground)] mb-1 flex items-center gap-2">
+              Timing <span class="spec-tag">[ONE! ONLY] CHECK</span>
+            </legend>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+              ${opts.map(([id, lbl]) => `
+                <label class="text-center px-2 py-2 rounded-lg border text-xs cursor-pointer transition ${selected === id ? 'border-[var(--primary)] soft-pri font-semibold' : 'hairline hover:bg-[var(--content)] text-[var(--muted-foreground)]'}">
+                  <input type="radio" name="${prefix}_kind" value="${id}" ${selected === id ? 'checked' : ''} class="visually-hidden" data-when-radio="${prefix}" />
+                  ${lbl}
+                </label>
+              `).join('')}
+            </div>
+            <div id="${prefix}_date_wrap" class="${selected === 'asap' ? 'hidden' : ''}">
+              <label for="${prefix}_date" class="visually-hidden">Date</label>
+              <input id="${prefix}_date" type="date" value="${esc(dateVal || TODAY)}" ${selected === 'asap' ? '' : 'required'}
+                class="w-full sm:w-44 px-3 py-1.5 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+            </div>
+          </fieldset>
+        `;
+      }
+
+      function wireWhenSelector(root, prefix, onChange) {
+        const radios = root.querySelectorAll(`input[data-when-radio="${prefix}"]`);
+        const wrap = root.querySelector(`#${prefix}_date_wrap`);
+        const dateEl = root.querySelector(`#${prefix}_date`);
+        radios.forEach((r) => r.addEventListener('change', () => {
+          const needs = r.value !== 'asap';
+          wrap?.classList.toggle('hidden', !needs);
+          if (dateEl) { dateEl.required = needs; if (needs && !dateEl.value) dateEl.value = TODAY; }
+          radios.forEach((x) => {
+            const lbl = x.closest('label');
+            lbl.classList.toggle('border-[var(--primary)]', x.checked);
+            lbl.classList.toggle('soft-pri', x.checked);
+            lbl.classList.toggle('font-semibold', x.checked);
+            lbl.classList.toggle('hairline', !x.checked);
+            lbl.classList.toggle('text-[var(--muted-foreground)]', !x.checked);
+          });
+          onChange?.(r.value);
+        }));
+      }
+
+      function modalHeader(title, subtitle = '') {
+        return `
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h1 id="modal-host-title" class="text-base font-semibold heading-tight">${esc(title)}</h1>
+              ${subtitle ? `<p class="text-xs text-[var(--muted-foreground)] mt-0.5">${esc(subtitle)}</p>` : ''}
+            </div>
+            <button type="button" data-close-modal aria-label="Close" class="p-1.5 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] surface-hover">${icon('x', 'w-4 h-4')}</button>
+          </div>
+        `;
+      }
+
+      // Modals
+      function openProjectHookModal(action, project) {
+        showModal(`
+          <form id="f-hook" class="p-5 space-y-4">
+            ${modalHeader('Project complete?', `${project.title} has no open next actions.`)}
+            <div class="spec-tag">completeAction() -> { openActionCount: 0 } · DA p. 8</div>
+            <div>
+              <label for="hk_title" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Next action</label>
+              <input id="hk_title" type="text" autofocus placeholder="Or mark this project complete below" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="hk_ctx" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Context</label>
+                <select id="hk_ctx" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]">
+                  ${CONTEXTS.map((c) => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            ${whenSelectorHtml('hk', 'asap', TODAY)}
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t hairline">
+              <button type="button" id="hk_done" class="px-3 py-1.5 rounded-lg text-xs font-medium border hairline surface-hover min-h-[36px]">Complete project</button>
+              <div class="flex items-center gap-2">
+                <button type="button" data-close-modal class="px-3 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] min-h-[36px]">Later</button>
+                <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[36px]">Add action</button>
+              </div>
+            </div>
+          </form>
+        `, (root, close) => {
+          wireWhenSelector(root, 'hk');
+          root.querySelector('#hk_done').addEventListener('click', () => {
+            project.status = 'done'; project.done_at = TODAY;
+            close(); toast(`Completed: ${project.title}`); render(false);
+          });
+          root.querySelector('#f-hook').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = root.querySelector('#hk_title').value.trim();
+            if (!title) { root.querySelector('#hk_title').focus(); return; }
+            const kind = root.querySelector('input[name="hk_kind"]:checked')?.value || 'asap';
+            const date = kind === 'asap' ? null : (root.querySelector('#hk_date').value || TODAY);
+            store().actions.unshift({ id: uid('act'), project_id: project.id, context: root.querySelector('#hk_ctx').value, title, notes: '', schedule_kind: kind, schedule_date: date, status: 'open', waiting_for_label: '', delegated_at: null, created_at: TODAY, done_at: null });
+            close(); toast(`Added next action`); render(false);
+          });
+        });
+      }
+
+      function openRescheduleModal(action) {
+        showModal(`
+          <form id="f-res" class="p-5 space-y-4">
+            ${modalHeader('Reschedule', action.title)}
+            <div>
+              <label for="rs_date" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">New date</label>
+              <input id="rs_date" type="date" required autofocus value="${TODAY}" class="w-full sm:w-48 px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t hairline">
+              <button type="button" data-close-modal class="px-3 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] min-h-[36px]">Cancel</button>
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[36px]">Save</button>
+            </div>
+          </form>
+        `, (root, close) => {
+          root.querySelector('#f-res').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const d = root.querySelector('#rs_date').value;
+            if (!d) return;
+            action.schedule_kind = 'calendar_on'; action.schedule_date = d;
+            close(); toast(`Moved to ${fmtDate(d)}`); render(false);
+          });
+        });
+      }
+
+      function openNewActionModal(defaultProjectId = '') {
+        const activeProjs = store().projects.filter((p) => p.status === 'active');
+        showModal(`
+          <form id="f-na" class="p-5 space-y-4">
+            ${modalHeader('New action')}
+            <div>
+              <label for="na_title" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Action</label>
+              <input id="na_title" type="text" required autofocus placeholder="Call, draft, buy, review…" data-error="na_err" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+              <div id="na_err" class="error-msg">Enter an action title.</div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="na_ctx" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Context</label>
+                <select id="na_ctx" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]">
+                  ${CONTEXTS.map((c) => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label for="na_proj" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Project</label>
+                <select id="na_proj" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]">
+                  <option value="">None</option>
+                  ${activeProjs.map((p) => `<option value="${p.id}" ${p.id === defaultProjectId ? 'selected' : ''}>${esc(p.title)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            ${whenSelectorHtml('na', 'asap', TODAY)}
+            <div class="flex justify-end gap-2 pt-3 border-t hairline">
+              <button type="button" data-close-modal class="px-3 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] min-h-[36px]">Cancel</button>
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[36px]">Create</button>
+            </div>
+          </form>
+        `, (root, close) => {
+          wireWhenSelector(root, 'na');
+          root.querySelector('#f-na').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = root.querySelector('#na_title').value.trim();
+            if (!title) return;
+            const kind = root.querySelector('input[name="na_kind"]:checked')?.value || 'asap';
+            const date = kind === 'asap' ? null : root.querySelector('#na_date').value;
+            if (kind !== 'asap' && !date) return;
+            store().actions.unshift({ id: uid('act'), project_id: root.querySelector('#na_proj').value || null, context: root.querySelector('#na_ctx').value, title, notes: '', schedule_kind: kind, schedule_date: date, status: 'open', waiting_for_label: '', delegated_at: null, created_at: TODAY, done_at: null });
+            close(); toast('Action added'); render(false);
+          });
+        });
+      }
+
+      function openNewProjectModal() {
+        showModal(`
+          <form id="f-np" class="p-5 space-y-4">
+            ${modalHeader('New project')}
+            <div>
+              <label for="np_title" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Title</label>
+              <input id="np_title" type="text" required autofocus placeholder="Outcome to finish" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="np_out" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Done looks like</label>
+                <input id="np_out" type="text" placeholder="Optional" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+              </div>
+              <div>
+                <label for="np_due" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Due date</label>
+                <input id="np_due" type="date" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+              </div>
+            </div>
+            <div>
+              <label for="np_first" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">First next action</label>
+              <div class="flex gap-2">
+                <input id="np_first" type="text" placeholder="Optional" class="flex-1 px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+                <select id="np_ctx" aria-label="Context" class="px-2.5 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]">
+                  ${CONTEXTS.map((c) => `<option value="${c}">${c}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t hairline">
+              <button type="button" data-close-modal class="px-3 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] min-h-[36px]">Cancel</button>
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[36px]">Create</button>
+            </div>
+          </form>
+        `, (root, close) => {
+          root.querySelector('#f-np').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = root.querySelector('#np_title').value.trim();
+            if (!title) return;
+            const proj = { id: uid('proj'), title, outcome: root.querySelector('#np_out').value.trim(), purpose: '', plan_notes: '', due_date: root.querySelector('#np_due').value || '', status: 'active', created_at: TODAY, done_at: null };
+            store().projects.unshift(proj);
+            const first = root.querySelector('#np_first').value.trim();
+            if (first) store().actions.unshift({ id: uid('act'), project_id: proj.id, context: root.querySelector('#np_ctx').value, title: first, notes: '', schedule_kind: 'asap', schedule_date: null, status: 'open', waiting_for_label: '', delegated_at: null, created_at: TODAY, done_at: null });
+            state.selectedProjectId = proj.id;
+            close(); toast(first ? 'Project created' : 'Project added (no next action yet)'); render(false);
+          });
+        });
+      }
+
+      function openDelegateModal(action) {
+        showModal(`
+          <form id="f-del" class="p-5 space-y-4">
+            ${modalHeader('Delegate', action.title)}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="dl_who" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Waiting on</label>
+                <input id="dl_who" type="text" required autofocus placeholder="Name or vendor" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+              </div>
+              <div>
+                <label for="dl_date" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Sent on</label>
+                <input id="dl_date" type="date" value="${TODAY}" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t hairline">
+              <button type="button" data-close-modal class="px-3 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] min-h-[36px]">Cancel</button>
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[36px]">Move to Waiting</button>
+            </div>
+          </form>
+        `, (root, close) => {
+          root.querySelector('#f-del').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const who = root.querySelector('#dl_who').value.trim();
+            if (!who) return;
+            action.status = 'waiting'; action.waiting_for_label = who; action.delegated_at = root.querySelector('#dl_date').value || TODAY;
+            close(); toast(`Waiting on ${who}`); render(false);
+          });
+        });
+      }
+
+      function openNewWaitingModal() {
+        const activeProjs = store().projects.filter((p) => p.status === 'active');
+        showModal(`
+          <form id="f-nw" class="p-5 space-y-4">
+            ${modalHeader('New waiting item')}
+            <div>
+              <label for="nw_title" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Item</label>
+              <input id="nw_title" type="text" required autofocus placeholder="Response or delivery expected" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="nw_who" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">From</label>
+                <input id="nw_who" type="text" required placeholder="Person or vendor" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+              </div>
+              <div>
+                <label for="nw_proj" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Project</label>
+                <select id="nw_proj" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]">
+                  <option value="">None</option>
+                  ${activeProjs.map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t hairline">
+              <button type="button" data-close-modal class="px-3 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] min-h-[36px]">Cancel</button>
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[36px]">Save</button>
+            </div>
+          </form>
+        `, (root, close) => {
+          root.querySelector('#f-nw').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = root.querySelector('#nw_title').value.trim();
+            const who = root.querySelector('#nw_who').value.trim();
+            if (!title || !who) return;
+            store().actions.unshift({ id: uid('act'), project_id: root.querySelector('#nw_proj').value || null, context: '@computer', title, notes: '', schedule_kind: 'asap', schedule_date: null, status: 'waiting', waiting_for_label: who, delegated_at: TODAY, created_at: TODAY, done_at: null });
+            close(); toast(`Added waiting on ${who}`); render(false);
+          });
+        });
+      }
+
+      function openConvertWaitingModal(w) {
+        showModal(`
+          <form id="f-cw" class="p-5 space-y-4">
+            ${modalHeader('Convert to action', `Previously waiting on ${w.waiting_for_label}`)}
+            <div>
+              <label for="cw_t" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Action</label>
+              <input id="cw_t" type="text" required autofocus value="Follow up with ${esc(w.waiting_for_label)}: ${esc(w.title)}" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+            </div>
+            <div>
+              <label for="cw_c" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">Context</label>
+              <select id="cw_c" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]">
+                ${CONTEXTS.map((c) => `<option value="${c}">${c}</option>`).join('')}
+              </select>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t hairline">
+              <button type="button" data-close-modal class="px-3 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] min-h-[36px]">Cancel</button>
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[36px]">Convert</button>
+            </div>
+          </form>
+        `, (root, close) => {
+          root.querySelector('#f-cw').addEventListener('submit', (e) => {
+            e.preventDefault();
+            w.title = root.querySelector('#cw_t').value.trim() || w.title;
+            w.context = root.querySelector('#cw_c').value;
+            w.status = 'open'; w.waiting_for_label = ''; w.delegated_at = null;
+            close(); toast('Moved to Next Actions'); render(false);
+          });
+        });
+      }
+
+      function openActivateSomedayModal(item) {
+        showModal(`
+          <form id="f-as" class="p-5 space-y-4">
+            ${modalHeader('Activate', item.title)}
+            <div class="grid grid-cols-3 gap-1.5">
+              ${[['inbox', 'Inbox'], ['action', 'Action'], ['project', 'Project']].map(([v, l], i) => `
+                <label class="text-center px-2 py-2 rounded-lg border text-xs cursor-pointer ${i === 0 ? 'border-[var(--primary)] soft-pri font-semibold' : 'hairline text-[var(--muted-foreground)]'}">
+                  <input type="radio" name="as_t" value="${v}" ${i === 0 ? 'checked' : ''} class="visually-hidden" />
+                  ${l}
+                </label>
+              `).join('')}
+            </div>
+            <div id="as_pw" class="hidden">
+              <label for="as_fa" class="block text-xs font-medium text-[var(--muted-foreground)] mb-1">First next action</label>
+              <input id="as_fa" type="text" placeholder="Very first step" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t hairline">
+              <button type="button" data-close-modal class="px-3 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] min-h-[36px]">Cancel</button>
+              <button type="submit" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[36px]">Move</button>
+            </div>
+          </form>
+        `, (root, close) => {
+          const radios = root.querySelectorAll('input[name="as_t"]');
+          const pw = root.querySelector('#as_pw');
+          const fa = root.querySelector('#as_fa');
+          radios.forEach((r) => r.addEventListener('change', () => {
+            const isProj = r.value === 'project';
+            pw.classList.toggle('hidden', !isProj);
+            fa.required = isProj;
+            radios.forEach((x) => {
+              const l = x.closest('label');
+              l.classList.toggle('border-[var(--primary)]', x.checked);
+              l.classList.toggle('soft-pri', x.checked);
+              l.classList.toggle('font-semibold', x.checked);
+              l.classList.toggle('hairline', !x.checked);
+              l.classList.toggle('text-[var(--muted-foreground)]', !x.checked);
+            });
+          }));
+          root.querySelector('#f-as').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const t = root.querySelector('input[name="as_t"]:checked')?.value || 'inbox';
+            if (t === 'project') {
+              const first = fa.value.trim(); if (!first) return;
+              const p = { id: uid('proj'), title: item.title, outcome: '', purpose: '', plan_notes: '', due_date: '', status: 'active', created_at: TODAY, done_at: null };
+              store().projects.unshift(p);
+              store().actions.unshift({ id: uid('act'), project_id: p.id, context: '@computer', title: first, notes: '', schedule_kind: 'asap', schedule_date: null, status: 'open', waiting_for_label: '', delegated_at: null, created_at: TODAY, done_at: null });
+            } else if (t === 'action') {
+              store().actions.unshift({ id: uid('act'), project_id: null, context: '@computer', title: item.title, notes: '', schedule_kind: 'asap', schedule_date: null, status: 'open', waiting_for_label: '', delegated_at: null, created_at: TODAY, done_at: null });
+            } else {
+              store().inbox.unshift({ id: uid('in'), title: item.title, notes: '', source_url: item.source_url || '', created_at: new Date().toISOString(), processed_at: null, disposition: null, ref_note: '' });
+            }
+            item.archived_at = TODAY;
+            close(); toast(`Activated to ${t}`); render(false);
+          });
+        });
+      }
+
+      // ================= VIEWS =================
+
+      // Public Landing (/) — single focus: headline + one line + one CTA + calm product preview (no sign-in box)
+      function renderLanding() {
+        return `
+          <div class="min-h-[100dvh] dot-field flex flex-col justify-between px-5 py-6 sm:px-10">
+            <header class="max-w-5xl w-full mx-auto flex items-center justify-between">
+              <div class="flex items-center gap-2.5">
+                <span class="w-7 h-7 rounded-md bg-[var(--foreground)] text-[var(--background)] inline-flex items-center justify-center font-semibold text-xs">C</span>
+                <span class="text-sm font-semibold tracking-tight">ClearMind</span>
+              </div>
+              <button type="button" id="btn-go-signin" class="px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] surface-hover min-h-[34px]">
+                Sign in
+              </button>
+            </header>
+
+            <main class="max-w-4xl w-full mx-auto flex flex-col items-center text-center pt-12 pb-16 sm:pt-16 sm:pb-20 space-y-12">
+              <div class="space-y-5 flex flex-col items-center">
+                <h1 id="page-heading" tabindex="-1" class="text-4xl sm:text-6xl font-semibold display-tight text-[var(--foreground)] max-w-2xl">
+                  Clear your head.<br/>Move things forward.
+                </h1>
+                <p class="text-base text-[var(--muted-foreground)] max-w-md">
+                  A calm workspace for fast capture, one-at-a-time clarifying, and today’s focus.
+                </p>
+                <div class="pt-1 flex flex-col items-center gap-3">
+                  <button type="button" data-go-signin class="inline-flex items-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold bg-[var(--foreground)] text-[var(--background)] hover:opacity-90 min-h-[44px]">
+                    Get started ${icon('chevronRight', 'w-4 h-4')}
+                  </button>
+                  <div class="spec-tag">Public landing -> routes "Get started" &amp; "Sign in" to bare /sign-in</div>
+                </div>
+              </div>
+
+              <!-- Single clean product screenshot preview (Notion / Linear Land-book pattern) -->
+              <div class="w-full card-whisper rounded-2xl overflow-hidden text-left" aria-hidden="true">
+                <div class="grid grid-cols-1 md:grid-cols-[180px_1fr]">
+                  <!-- Mini sidebar -->
+                  <div class="hidden md:flex flex-col gap-1 p-3.5 border-r hairline bg-[var(--sidebar)] text-xs text-[var(--muted-foreground)]">
+                    <div class="flex items-center gap-2 px-2 pb-2.5 font-semibold text-[var(--foreground)]">
+                      <span class="w-5 h-5 rounded bg-[var(--foreground)] text-[var(--background)] inline-flex items-center justify-center text-xs">C</span>
+                      ClearMind
+                    </div>
+                    <div class="flex items-center justify-between px-2 py-1.5 rounded bg-[var(--content)] text-[var(--foreground)] font-medium">
+                      <span class="flex items-center gap-2">${icon('sun', 'w-3.5 h-3.5')} Today</span>
+                    </div>
+                    <div class="flex items-center justify-between px-2 py-1.5">
+                      <span class="flex items-center gap-2">${icon('inbox', 'w-3.5 h-3.5')} Inbox</span>
+                      <span class="tabular-nums">4</span>
+                    </div>
+                    <div class="flex items-center justify-between px-2 py-1.5">
+                      <span class="flex items-center gap-2">${icon('layers', 'w-3.5 h-3.5')} Process</span>
+                      <span class="tabular-nums">4</span>
+                    </div>
+                    <div class="flex items-center justify-between px-2 py-1.5">
+                      <span class="flex items-center gap-2">${icon('folder', 'w-3.5 h-3.5')} Projects</span>
+                      <span class="w-1.5 h-1.5 rounded-full tint-warn-dot"></span>
+                    </div>
+                    <div class="flex items-center justify-between px-2 py-1.5">
+                      <span class="flex items-center gap-2">${icon('checkCircle', 'w-3.5 h-3.5')} Actions</span>
+                    </div>
+                  </div>
+
+                  <!-- Mini Today canvas -->
+                  <div class="p-5 sm:p-7 space-y-5 bg-[var(--card)]">
+                    <div class="flex items-baseline gap-2.5">
+                      <span class="text-xl font-semibold heading-tight">Today</span>
+                      <span class="text-xs text-[var(--muted-foreground)] tabular-nums">Thu, Dec 31</span>
+                    </div>
+
+                    <div class="grid grid-cols-3 border-y hairline divide-x hairline text-xs">
+                      <div class="py-2 pr-3 flex items-center gap-2">
+                        <span class="text-[var(--primary)]">${icon('inbox', 'w-3.5 h-3.5')}</span>
+                        <span class="font-semibold tabular-nums">4</span>
+                        <span class="text-[var(--muted-foreground)] truncate">Inbox</span>
+                      </div>
+                      <div class="py-2 px-3 flex items-center gap-2">
+                        <span class="text-[var(--warning)]">${icon('listPlus', 'w-3.5 h-3.5')}</span>
+                        <span class="font-semibold tabular-nums">2</span>
+                        <span class="text-[var(--muted-foreground)] truncate">Stalled</span>
+                      </div>
+                      <div class="py-2 pl-3 flex items-center gap-2">
+                        <span class="text-[var(--error)]">${icon('calendarClock', 'w-3.5 h-3.5')}</span>
+                        <span class="font-semibold tabular-nums">1</span>
+                        <span class="text-[var(--muted-foreground)] truncate">Overdue</span>
+                      </div>
+                    </div>
+
+                    <div class="space-y-2.5 text-sm">
+                      <div class="flex items-center gap-3 pb-2 border-b hairline">
+                        <span class="w-4 h-4 rounded-full border border-[var(--muted-foreground)] shrink-0"></span>
+                        <span class="flex-1 truncate">Confirm deposit hold with Pearl District studio</span>
+                        <span class="hidden sm:inline text-xs font-mono pill-muted px-1.5 py-0.5 rounded">@computer</span>
+                      </div>
+                      <div class="flex items-center gap-3 pb-2 border-b hairline">
+                        <span class="w-4 h-4 rounded-full border border-[var(--muted-foreground)] shrink-0"></span>
+                        <span class="flex-1 truncate">Download Q4 checking PDF statements</span>
+                        <span class="hidden sm:inline text-xs px-1.5 py-0.5 rounded soft-warn tabular-nums">Due Dec 31</span>
+                      </div>
+                      <div class="flex items-center gap-3">
+                        <span class="w-4 h-4 rounded-full bg-[var(--primary)] inline-flex items-center justify-center text-[var(--primary-foreground)] shrink-0">${icon('check', 'w-2.5 h-2.5')}</span>
+                        <span class="flex-1 truncate line-through text-[var(--muted-foreground)]">Send offsite date poll</span>
+                        <span class="hidden sm:inline text-xs font-mono pill-muted px-1.5 py-0.5 rounded">@computer</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </main>
+
+            <footer class="max-w-5xl w-full mx-auto flex items-center justify-between text-xs text-[var(--muted-foreground)] pt-4 border-t hairline">
+              <span>ClearMind</span>
+              <span class="flex gap-5"><span>Privacy</span><span>Terms</span></span>
+            </footer>
+          </div>
+        `;
+      }
+
+      // Bare centered /sign-in — zero hero pitch, zero preview widget
+      function renderSignIn() {
+        return `
+          <div class="min-h-[100dvh] flex flex-col justify-between px-5 py-6 sm:px-10 bg-[var(--background)]">
+            <header class="max-w-5xl w-full mx-auto flex items-center justify-between">
+              <button type="button" id="btn-go-landing" class="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] min-h-[34px]">
+                ${icon('chevronLeft', 'w-3.5 h-3.5')} Back
+              </button>
+              <button type="button" id="btn-back-to-app" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] min-h-[34px]">
+                Workspace
+              </button>
+            </header>
+
+            <main class="w-full max-w-xs mx-auto my-12 space-y-6">
+              <div class="flex flex-col items-center text-center space-y-3">
+                <span class="w-9 h-9 rounded-lg bg-[var(--foreground)] text-[var(--background)] inline-flex items-center justify-center font-semibold text-sm">C</span>
+                <h1 id="page-heading" tabindex="-1" class="text-2xl font-semibold heading-tight">Sign in to ClearMind</h1>
+              </div>
+
+              <div class="space-y-2.5">
+                <button type="button" data-signin="dev-alice" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium bg-[var(--foreground)] text-[var(--background)] hover:opacity-90 min-h-[44px]">
+                  ${icon('shield', 'w-4 h-4')} Continue with GitHub
+                </button>
+                <button type="button" data-signin="dev-alice" class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border hairline bg-[var(--card)] hover:bg-[var(--content)] min-h-[44px]">
+                  ${icon('key', 'w-4 h-4')} Sign in with Passkey
+                </button>
+              </div>
+
+              <div class="pt-4 border-t hairline flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                <span>Demo</span>
+                <div class="flex gap-1.5">
+                  <button type="button" data-signin="dev-alice" class="px-2.5 py-1 rounded-md border hairline surface-hover text-[var(--foreground)] font-medium">Alice</button>
+                  <button type="button" data-signin="dev-bob" class="px-2.5 py-1 rounded-md border hairline surface-hover text-[var(--foreground)] font-medium">Bob</button>
+                </div>
+              </div>
+
+              <div class="spec-tag block text-center">WorkOS AuthKit · /auth/login -> /auth/callback · triple-locked dev auth</div>
+            </main>
+
+            <footer class="max-w-5xl w-full mx-auto flex items-center justify-center gap-5 text-xs text-[var(--muted-foreground)] pt-4">
+              <span>Privacy</span>
+              <span>Terms</span>
+            </footer>
+          </div>
+        `;
+      }
+
+      // Open-canvas minimal task row (Things 3 + Linear hybrid: ring + title + right micro-pills + hover delegate)
+      function taskRow(a, opts = {}) {
+        const proj = a.project_id ? projectById(a.project_id) : null;
+        const isLast = a.status === 'open' && proj && proj.status === 'active' && openCount(proj.id) === 1;
+        return `
+          <li class="task-row flex items-center gap-3 py-2.5 px-2 -mx-2 rounded-lg surface-hover">
+            <input type="checkbox" id="chk_${opts.ns || 't'}_${a.id}" data-toggle-action="${a.id}" ${a.status === 'done' ? 'checked' : ''} class="check-ring" aria-label="Complete ${esc(a.title)}" />
+            <label for="chk_${opts.ns || 't'}_${a.id}" class="min-w-0 flex-1 text-sm cursor-pointer truncate ${a.status === 'done' ? 'line-through text-[var(--muted-foreground)]' : 'text-[var(--foreground)]'}">${esc(a.title)}</label>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${isLast && opts.hintLast ? `<span class="w-1.5 h-1.5 rounded-full tint-warn-dot" title="Last open action for project"></span>` : ''}
+              ${proj && !opts.hideProject ? `<button type="button" data-open-project="${proj.id}" class="hidden sm:inline text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] truncate max-w-[9rem]">${esc(proj.title)}</button>` : ''}
+              ${!opts.hideCtx ? `<span class="hidden sm:inline text-xs font-mono pill-muted px-1.5 py-0.5 rounded">${esc(a.context)}</span>` : ''}
+              ${opts.hideDate ? '' : scheduleChip(a)}
+              ${a.status === 'open' && opts.allowDelegate ? `
+                <button type="button" data-delegate="${a.id}" aria-label="Delegate ${esc(a.title)}" title="Delegate" class="row-actions p-1.5 rounded-md text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:bg-[var(--content)]">
+                  ${icon('cornerUpRight', 'w-3.5 h-3.5')}
+                </button>
+              ` : ''}
+            </div>
+          </li>
+        `;
+      }
+
+      function renderToday(s) {
+        const st = store();
+        const activeProjects = st.projects.filter((p) => p.status === 'active');
+        const reviewDone = Object.keys(st.weeklyReview.current.steps).length;
+
+        return `
+          <div class="space-y-8">
+            <!-- Ultra-minimal header -->
+            <header class="space-y-4">
+              <div class="flex flex-wrap items-baseline justify-between gap-3">
+                <div class="flex items-baseline gap-3">
+                  <h1 id="page-heading" tabindex="-1" class="text-3xl font-semibold display-tight">Today</h1>
+                  <span class="text-sm text-[var(--muted-foreground)] tabular-nums">Thu, Dec 31</span>
+                </div>
+                <button type="button" id="btn-today-new" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] hover:opacity-90 min-h-[34px]">
+                  ${icon('plus', 'w-3.5 h-3.5')} New action
+                </button>
+              </div>
+              <div class="spec-tag inline-block">Single RPC: getDashboardSummary() · DA p. 2 &amp; p. 18</div>
+
+              <!-- Razor-thin 3-metric status strip (zero heavy card fills, zero prose) -->
+              <div class="grid grid-cols-3 border-y hairline divide-x hairline" role="region" aria-label="Health summary">
+                <button type="button" data-nav="process" class="flex items-center justify-between gap-2 py-3 px-3 sm:px-4 surface-hover text-left first:pl-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-[var(--primary)]">${icon('inbox', 'w-4 h-4')}</span>
+                    <span class="text-base font-semibold tabular-nums">${s.inbox.length}</span>
+                    <span class="text-xs text-[var(--muted-foreground)] truncate">Inbox</span>
+                  </div>
+                  <span class="hidden sm:inline-flex items-center text-xs font-medium ${s.inbox.length ? 'text-[var(--link)]' : 'text-[var(--muted-foreground)]'}">${s.inbox.length ? 'Clarify' : 'Clear'}</span>
+                </button>
+
+                <button type="button" data-nav="projects" data-project-filter="stalled" class="flex items-center justify-between gap-2 py-3 px-3 sm:px-4 surface-hover text-left">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="${s.stalled.length ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]'}">${icon('listPlus', 'w-4 h-4')}</span>
+                    <span class="text-base font-semibold tabular-nums">${s.stalled.length}</span>
+                    <span class="text-xs text-[var(--muted-foreground)] truncate">Stalled</span>
+                  </div>
+                  <span class="hidden sm:inline-flex items-center text-xs font-medium ${s.stalled.length ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${s.stalled.length ? 'Fix' : 'Ok'}</span>
+                </button>
+
+                <a href="#overdue-strip" class="flex items-center justify-between gap-2 py-3 px-3 sm:px-4 surface-hover text-left last:pr-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="${s.overdue.length ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]'}">${icon('calendarClock', 'w-4 h-4')}</span>
+                    <span class="text-base font-semibold tabular-nums">${s.overdue.length}</span>
+                    <span class="text-xs text-[var(--muted-foreground)] truncate">Overdue</span>
+                  </div>
+                  <span class="hidden sm:inline-flex items-center text-xs font-medium ${s.overdue.length ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]'}">${s.overdue.length ? 'Resolve' : 'Ok'}</span>
+                </a>
+              </div>
+            </header>
+
+            <!-- Asymmetric 2-pane workspace (Things 3 + Linear + Sunsama inspired) -->
+            <div class="grid grid-cols-1 lg:grid-cols-[1.55fr_0.95fr] gap-10 lg:gap-12 items-start">
+              <!-- Primary Stream (open canvas, hairline groups) -->
+              <div class="space-y-8 min-w-0">
+                ${s.overdue.length ? `
+                  <section id="overdue-strip" aria-label="Overdue calendar items" class="space-y-2">
+                    <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[var(--error)]">
+                      <span class="w-1.5 h-1.5 rounded-full tint-err-dot"></span>
+                      Missed calendar · ${s.overdue.length}
+                    </div>
+                    <ul class="divide-y hairline border-t hairline">
+                      ${s.overdue.map((a) => `
+                        <li class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div class="min-w-0">
+                            <div class="text-sm font-medium text-[var(--foreground)]">${esc(a.title)}</div>
+                            <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${fmtDate(a.schedule_date)} · ${esc(a.context)}</div>
+                          </div>
+                          <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-overdue-move="${a.id}" class="px-2.5 py-1 rounded-md text-xs font-medium border hairline surface-hover min-h-[30px]">Move to Next</button>
+                            <button type="button" data-overdue-resched="${a.id}" class="px-2.5 py-1 rounded-md text-xs font-medium border hairline surface-hover min-h-[30px]">Reschedule</button>
+                            <button type="button" data-overdue-cancel="${a.id}" class="px-2 py-1 rounded-md text-xs text-[var(--error)] surface-hover min-h-[30px]">Cancel</button>
+                          </div>
+                        </li>
+                      `).join('')}
+                    </ul>
+                    <div class="spec-tag inline-block">DA p. 18 coaching: calendars are for day-specific items only</div>
+                  </section>
+                ` : ''}
+
+                <!-- Today's Calendar -->
+                <section class="space-y-1.5">
+                  <div class="flex items-center justify-between pb-1.5 border-b hairline">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Calendar</h2>
+                    <span class="text-xs tabular-nums text-[var(--muted-foreground)]">${s.todayCal.length}</span>
+                  </div>
+                  ${s.todayCal.length
+                    ? `<ul class="divide-y hairline">${s.todayCal.map((a) => taskRow(a, { ns: 'cal', hideDate: true, allowDelegate: true })).join('')}</ul>`
+                    : `<p class="py-3 text-xs text-[var(--muted-foreground)]">Clear today.</p>`}
+                </section>
+
+                <!-- Due Today -->
+                <section class="space-y-1.5">
+                  <div class="flex items-center justify-between pb-1.5 border-b hairline">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Due</h2>
+                    <span class="text-xs tabular-nums text-[var(--muted-foreground)]">${s.dueToday.length}</span>
+                  </div>
+                  ${s.dueToday.length
+                    ? `<ul class="divide-y hairline">${s.dueToday.map((a) => taskRow(a, { ns: 'due', hideDate: true, hintLast: true, allowDelegate: true })).join('')}</ul>`
+                    : `<p class="py-3 text-xs text-[var(--muted-foreground)]">Nothing due.</p>`}
+                </section>
+
+                <!-- Start By -->
+                <section class="space-y-1.5">
+                  <div class="flex items-center justify-between pb-1.5 border-b hairline">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Start</h2>
+                    <span class="text-xs tabular-nums text-[var(--muted-foreground)]">${s.startToday.length}</span>
+                  </div>
+                  ${s.startToday.length
+                    ? `<ul class="divide-y hairline">${s.startToday.map((a) => taskRow(a, { ns: 'st', allowDelegate: true })).join('')}</ul>`
+                    : `<p class="py-3 text-xs text-[var(--muted-foreground)]">Nothing surfaced.</p>`}
+                </section>
+
+                <!-- Quiet Context Pills -->
+                <section class="flex flex-wrap items-center gap-1.5 pt-2">
+                  ${CONTEXTS.map((ctx) => {
+                    const n = s.openActions.filter((a) => a.context === ctx).length;
+                    return `<button type="button" data-nav="actions" data-context-filter="${ctx}" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono border hairline surface-hover">
+                      <span>${ctx}</span><span class="text-[var(--muted-foreground)] tabular-nums font-sans">${n}</span>
+                    </button>`;
+                  }).join('')}
+                </section>
+              </div>
+
+              <!-- Secondary Context Rail -->
+              <aside class="space-y-7 min-w-0 lg:border-l lg:hairline lg:pl-8">
+                <!-- Inline Quick Capture (direct action on Today!) -->
+                <form id="f-today-cap" class="space-y-2">
+                  <label for="tc_input" class="visually-hidden">Quick capture to Inbox</label>
+                  <div class="relative flex items-center">
+                    <input id="tc_input" type="text" placeholder="Capture to Inbox…" class="w-full pl-3 pr-10 py-2.5 rounded-lg border hairline bg-[var(--card)] text-sm min-h-[40px] placeholder:text-[var(--placeholder)]" />
+                    <span class="kbd absolute right-2.5 pointer-events-none">/</span>
+                  </div>
+                </form>
+
+                <!-- Projects -->
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Projects</h2>
+                    <button type="button" data-nav="projects" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">All</button>
+                  </div>
+                  <ul class="space-y-0.5">
+                    ${activeProjects.map((p) => {
+                      const n = openCount(p.id);
+                      return `
+                        <li>
+                          <button type="button" data-open-project="${p.id}" class="w-full flex items-center justify-between gap-2 py-1.5 px-2 -mx-2 rounded-md surface-hover text-left">
+                            <span class="flex items-center gap-2 min-w-0">
+                              <span class="w-1.5 h-1.5 rounded-full shrink-0 ${n === 0 ? 'tint-warn-dot' : 'tint-pri-dot opacity-60'}"></span>
+                              <span class="text-sm truncate">${esc(p.title)}</span>
+                            </span>
+                            <span class="text-xs tabular-nums shrink-0 ${n === 0 ? 'text-[var(--warning)] font-medium' : 'text-[var(--muted-foreground)]'}">${n === 0 ? 'Stalled' : n}</span>
+                          </button>
+                        </li>
+                      `;
+                    }).join('')}
+                  </ul>
+                </div>
+
+                <!-- Waiting -->
+                <div class="space-y-2">
+                  <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Waiting</h2>
+                    <button type="button" data-nav="waiting" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)]">All</button>
+                  </div>
+                  ${s.waiting.length ? `
+                    <ul class="space-y-2">
+                      ${s.waiting.slice(0, 3).map((w) => `
+                        <li class="flex items-baseline justify-between gap-2 text-xs">
+                          <span class="truncate text-[var(--foreground)]">${esc(w.title)}</span>
+                          <span class="shrink-0 text-[var(--muted-foreground)] tabular-nums">${esc(w.waiting_for_label)} · ${daysBetween(w.delegated_at || TODAY, TODAY)}d</span>
+                        </li>
+                      `).join('')}
+                    </ul>
+                  ` : `<p class="text-xs text-[var(--muted-foreground)]">None.</p>`}
+                </div>
+
+                <!-- Review Progress -->
+                <div class="pt-4 border-t hairline space-y-2">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-[var(--muted-foreground)]">Weekly review</span>
+                    <button type="button" data-nav="review" class="font-medium text-[var(--link)] hover:underline tabular-nums">${reviewDone}/10</button>
+                  </div>
+                  <progress max="10" value="${reviewDone}" class="w-full h-1.5"></progress>
+                </div>
+              </aside>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderInbox(s) {
+        const recent = store().inbox.filter((i) => i.processed_at).slice(0, 4);
+        return `
+          <div class="max-w-3xl space-y-7">
+            <div class="flex items-baseline justify-between gap-3">
+              <div class="flex items-baseline gap-3">
+                <h1 id="page-heading" tabindex="-1" class="text-3xl font-semibold display-tight">Inbox</h1>
+                <span class="text-sm text-[var(--muted-foreground)] tabular-nums">${s.inbox.length}</span>
+              </div>
+              <button type="button" data-nav="process" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ${s.inbox.length ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'border hairline text-[var(--muted-foreground)]'} min-h-[34px]">
+                Process ${icon('chevronRight', 'w-3.5 h-3.5')}
+              </button>
+            </div>
+            <div class="spec-tag inline-block">DA p. 4 · inbox_items · captureInboxItem()</div>
+
+            <form id="f-cap" class="card-whisper rounded-xl p-4 space-y-3">
+              <label for="in_t" class="visually-hidden">What is on your mind</label>
+              <input id="in_t" type="text" required autofocus placeholder="What’s on your mind?" data-error="in_err" class="w-full px-1 py-1.5 bg-transparent text-base outline-none placeholder:text-[var(--placeholder)]" />
+              <div id="in_err" class="error-msg">Enter a note first.</div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t hairline">
+                <input id="in_n" type="text" placeholder="Notes (optional)" aria-label="Notes" class="px-2.5 py-1.5 rounded-md bg-[var(--background)] border hairline text-xs min-h-[34px]" />
+                <input id="in_u" type="url" placeholder="Link (optional)" aria-label="Source URL" class="px-2.5 py-1.5 rounded-md bg-[var(--background)] border hairline text-xs min-h-[34px]" />
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <div class="flex flex-wrap gap-1">
+                  ${TRIGGERS.map((t) => `<button type="button" data-trig="${t}" class="px-2 py-0.5 rounded text-xs pill-muted hover:text-[var(--foreground)]">${t}</button>`).join('')}
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button type="submit" data-mode="add" class="px-3 py-1.5 rounded-lg text-xs font-medium border hairline surface-hover min-h-[34px]">Add</button>
+                  <button type="submit" data-mode="process" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] min-h-[34px]">Process now</button>
+                </div>
+              </div>
+            </form>
+
+            <section class="space-y-1">
+              ${s.inbox.length ? `
+                <ul class="divide-y hairline">
+                  ${s.inbox.map((i, idx) => `
+                    <li class="py-3 flex items-start justify-between gap-3">
+                      <div class="min-w-0">
+                        <div class="text-sm font-medium flex items-center gap-2">
+                          ${idx === 0 ? `<span class="w-1.5 h-1.5 rounded-full tint-pri-dot shrink-0"></span>` : ''}
+                          <span class="truncate">${esc(i.title)}</span>
+                        </div>
+                        ${i.notes ? `<p class="text-xs text-[var(--muted-foreground)] mt-0.5 pl-3.5">${esc(i.notes)}</p>` : ''}
+                        ${safeUrl(i.source_url) ? `<a href="${esc(safeUrl(i.source_url))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-[var(--link)] hover:underline mt-0.5 pl-3.5">${icon('link', 'w-3 h-3')} Link</a>` : ''}
+                      </div>
+                      ${idx === 0 ? `<button type="button" data-nav="process" class="shrink-0 text-xs font-medium text-[var(--link)] hover:underline">Clarify</button>` : `<span class="text-xs text-[var(--muted-foreground)] tabular-nums shrink-0">${fmtDate(i.created_at.slice(0, 10))}</span>`}
+                    </li>
+                  `).join('')}
+                </ul>
+              ` : `<p class="py-10 text-center text-sm text-[var(--muted-foreground)]">Inbox clear.</p>`}
+            </section>
+
+            ${recent.length ? `
+              <section class="pt-4 border-t hairline space-y-2">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Recent</h2>
+                <ul class="space-y-1.5">
+                  ${recent.map((i) => `<li class="flex justify-between gap-2 text-xs text-[var(--muted-foreground)]"><span class="truncate">${esc(i.title)}</span><span class="pill-muted px-1.5 py-0.5 rounded font-mono shrink-0">${esc(i.disposition)}</span></li>`).join('')}
+                </ul>
+              </section>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      function renderProcess(s) {
+        const cur = s.inbox[0];
+        if (!cur) {
+          return `
+            <div class="max-w-2xl space-y-6 py-10 text-center mx-auto">
+              <div class="inline-flex p-3 rounded-full soft-ok">${icon('check', 'w-6 h-6')}</div>
+              <h1 id="page-heading" tabindex="-1" class="text-2xl font-semibold heading-tight">Inbox zero</h1>
+              <div class="flex justify-center gap-2">
+                <button type="button" data-nav="today" class="px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] min-h-[38px]">Today</button>
+                <button type="button" data-nav="inbox" class="px-4 py-2 rounded-lg text-xs font-medium border hairline min-h-[38px]">Capture</button>
+              </div>
+            </div>
+          `;
+        }
+        const c = state.processChoice;
+        const modes = [
+          ['action', 'Action'],
+          ['project', 'Project'],
+          ['delegate', 'Waiting'],
+          ['do2m', '2 min'],
+          ['someday', 'Someday'],
+          ['reference', 'Reference'],
+          ['discard', 'Discard'],
+        ];
+        const projs = store().projects.filter((p) => p.status === 'active');
+
+        return `
+          <div class="max-w-2xl space-y-6">
+            <div class="flex items-baseline justify-between gap-3">
+              <h1 id="page-heading" tabindex="-1" class="text-3xl font-semibold display-tight">Process</h1>
+              <span class="text-xs text-[var(--muted-foreground)] tabular-nums">1 of ${s.inbox.length}</span>
+            </div>
+            <div class="spec-tag inline-block">Atomic RPC: clarifyInboxItem("${esc(cur.id)}", decision) · DA pp. 5 &amp; 19</div>
+
+            <!-- Item focus card -->
+            <div class="card-whisper rounded-2xl p-6 space-y-4">
+              <div class="space-y-1">
+                <h2 class="text-xl font-semibold heading-tight">${esc(cur.title)}</h2>
+                ${cur.notes ? `<p class="text-sm text-[var(--muted-foreground)]">${esc(cur.notes)}</p>` : ''}
+                ${safeUrl(cur.source_url) ? `<a href="${esc(safeUrl(cur.source_url))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs text-[var(--link)] hover:underline">${icon('link', 'w-3 h-3')} ${esc(cur.source_url)}</a>` : ''}
+              </div>
+
+              <!-- Compact segmented disposition bar -->
+              <div class="flex gap-1 overflow-x-auto pb-1 border-t hairline pt-4">
+                ${modes.map(([id, lbl]) => `
+                  <button type="button" data-pc="${id}" aria-pressed="${c === id}" class="px-2.5 py-1.5 rounded-md text-xs whitespace-nowrap min-h-[32px] transition ${c === id ? 'bg-[var(--foreground)] text-[var(--background)] font-semibold' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)] surface-hover'}">${lbl}</button>
+                `).join('')}
+              </div>
+
+              <form id="f-proc" class="space-y-4 pt-1">
+                ${c === 'discard' ? `<p class="text-xs text-[var(--muted-foreground)]">Removes this item from Inbox.</p>` : ''}
+                ${c === 'do2m' ? `<p class="text-xs text-[var(--muted-foreground)]">Finish it now, then commit.</p>` : ''}
+                ${c === 'reference' ? `
+                  <textarea id="pr_note" rows="3" placeholder="Reference note" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm">${esc(cur.notes || '')}</textarea>
+                  <input id="pr_url" type="url" value="${esc(cur.source_url || '')}" placeholder="Source URL" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+                ` : ''}
+                ${c === 'someday' ? `
+                  <input id="pr_st" type="text" required value="${esc(cur.title)}" aria-label="Someday title" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+                  <div class="flex flex-wrap gap-2 items-center">
+                    <select id="pr_sm" aria-label="Review cadence" class="px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-xs min-h-[36px]">
+                      <option value="weekly">Weekly review</option>
+                      <option value="future_date">Future date</option>
+                    </select>
+                    <input id="pr_sd" type="date" value="2027-02-01" class="hidden px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-xs min-h-[36px]" />
+                  </div>
+                ` : ''}
+                ${c === 'delegate' ? `
+                  <input id="pr_dt" type="text" required value="${esc(cur.title)}" aria-label="Item" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input id="pr_dw" type="text" required placeholder="Waiting on…" aria-label="Waiting on" class="px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+                    <input id="pr_dd" type="date" value="${TODAY}" aria-label="Delegated date" class="px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+                  </div>
+                ` : ''}
+                ${c === 'action' ? `
+                  <input id="pr_at" type="text" required value="${esc(cur.title)}" aria-label="Next action" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <select id="pr_ac" aria-label="Context" class="px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]">
+                      ${CONTEXTS.map((x) => `<option value="${x}">${x}</option>`).join('')}
+                    </select>
+                    <select id="pr_ap" aria-label="Project" class="px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]">
+                      <option value="">No project</option>
+                      ${projs.map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join('')}
+                    </select>
+                  </div>
+                  ${whenSelectorHtml('pr', state.processScheduleKind, TODAY)}
+                ` : ''}
+                ${c === 'project' ? `
+                  <input id="pr_pt" type="text" required value="${esc(cur.title)}" aria-label="Project title" placeholder="Project title" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[40px]" />
+                  <input id="pr_po" type="text" placeholder="Outcome (optional)" aria-label="Outcome" class="w-full px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+                  <div class="flex gap-2">
+                    <input id="pr_pf" type="text" required placeholder="First next action (required)" aria-label="First next action" class="flex-1 px-3 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]" />
+                    <select id="pr_px" aria-label="Context" class="px-2.5 py-2 rounded-lg border hairline bg-[var(--background)] text-sm min-h-[38px]">
+                      ${CONTEXTS.map((x) => `<option value="${x}">${x}</option>`).join('')}
+                    </select>
+                  </div>
+                ` : ''}
+
+                <div class="flex items-center justify-end pt-2 border-t hairline">
+                  <button type="submit" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[38px]">
+                    Done &amp; next ${icon('chevronRight', 'w-3.5 h-3.5')}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderProjects() {
+        const st = store();
+        const f = state.projectFilter;
+        const rows = st.projects.map((p) => {
+          const n = openCount(p.id);
+          return { ...p, n, stalled: p.status === 'active' && n === 0 };
+        }).sort((a, b) => {
+          if (a.status !== b.status) return a.status === 'active' ? -1 : 1;
+          if (a.stalled !== b.stalled) return a.stalled ? -1 : 1;
+          if (a.due_date && b.due_date) return a.due_date.localeCompare(b.due_date);
+          return a.due_date ? -1 : b.due_date ? 1 : a.title.localeCompare(b.title);
+        });
+        const shown = rows.filter((p) => f === 'all' ? true : f === 'active' ? p.status === 'active' : f === 'stalled' ? p.stalled : p.status === 'done');
+        const sel = st.projects.find((p) => p.id === state.selectedProjectId) || shown[0] || st.projects[0] || null;
+        if (sel) state.selectedProjectId = sel.id;
+        const openA = sel ? st.actions.filter((a) => a.project_id === sel.id && a.status === 'open') : [];
+        const waitA = sel ? st.actions.filter((a) => a.project_id === sel.id && a.status === 'waiting') : [];
+        const doneA = sel ? st.actions.filter((a) => a.project_id === sel.id && a.status === 'done') : [];
+
+        return `
+          <div class="space-y-6">
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+              <div class="flex items-baseline gap-4">
+                <h1 id="page-heading" tabindex="-1" class="text-3xl font-semibold display-tight">Projects</h1>
+                <div class="flex gap-1 text-xs">
+                  ${[['all', 'All'], ['active', 'Active'], ['stalled', 'Stalled'], ['done', 'Done']].map(([id, lbl]) => `
+                    <button type="button" data-pf="${id}" class="px-2 py-1 rounded-md ${f === id ? 'bg-[var(--foreground)] text-[var(--background)] font-medium' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+              <button type="button" id="btn-np" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] min-h-[34px]">${icon('plus', 'w-3.5 h-3.5')} New</button>
+            </div>
+            <div class="spec-tag inline-block">DA pp. 6–7 · projects table · stalled highlighted</div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-[0.85fr_1.45fr] gap-8 items-start">
+              <ul class="divide-y hairline border-y hairline ${state.mobileProjectDetailOpen ? 'hidden lg:block' : 'block'}">
+                ${shown.map((p) => `
+                  <li>
+                    <button type="button" data-sp="${p.id}" class="w-full py-3 px-2 text-left flex items-center justify-between gap-2 surface-hover ${sel?.id === p.id ? 'bg-[var(--content)] font-medium' : ''}">
+                      <span class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-1.5 h-1.5 rounded-full shrink-0 ${p.status === 'done' ? 'tint-ok-dot' : p.stalled ? 'tint-warn-dot' : 'tint-pri-dot opacity-60'}"></span>
+                        <span class="text-sm truncate ${p.status === 'done' ? 'line-through text-[var(--muted-foreground)]' : ''}">${esc(p.title)}</span>
+                      </span>
+                      <span class="text-xs shrink-0 tabular-nums ${p.stalled ? 'text-[var(--warning)] font-medium' : 'text-[var(--muted-foreground)]'}">${p.status === 'done' ? '' : p.stalled ? 'Stalled' : p.due_date ? fmtDate(p.due_date) : p.n}</span>
+                    </button>
+                  </li>
+                `).join('')}
+                ${!shown.length ? `<li class="py-8 text-center text-xs text-[var(--muted-foreground)]">No projects.</li>` : ''}
+              </ul>
+
+              ${sel ? `
+                <div class="space-y-6 lg:border-l lg:hairline lg:pl-8 ${state.mobileProjectDetailOpen ? 'block' : 'hidden lg:block'}">
+                  <button type="button" id="btn-pm-back" class="lg:hidden inline-flex items-center gap-1 text-xs text-[var(--link)]">${icon('chevronLeft', 'w-3.5 h-3.5')} Projects</button>
+
+                  <div class="flex items-start justify-between gap-3">
+                    <div class="space-y-1">
+                      <h2 class="text-xl font-semibold heading-tight">${esc(sel.title)}</h2>
+                      <div class="flex flex-wrap gap-2 text-xs text-[var(--muted-foreground)]">
+                        ${sel.due_date ? `<span>Due ${fmtDate(sel.due_date)}</span>` : ''}
+                        ${openA.length === 0 && sel.status === 'active' ? `<span class="soft-warn px-1.5 py-0.5 rounded font-medium">No next action</span>` : ''}
+                      </div>
+                    </div>
+                    <button type="button" data-tp="${sel.id}" class="px-2.5 py-1 rounded-md text-xs border hairline surface-hover shrink-0 min-h-[32px]">${sel.status === 'done' ? 'Reopen' : 'Complete'}</button>
+                  </div>
+
+                  ${sel.outcome ? `<p class="text-sm text-[var(--muted-foreground)]">${esc(sel.outcome)}</p>` : ''}
+                  ${sel.plan_notes ? `<pre class="whitespace-pre-wrap font-sans text-xs text-[var(--muted-foreground)] pl-3 border-l-2 hairline">${esc(sel.plan_notes)}</pre>` : ''}
+
+                  <form id="f-pia" class="flex gap-2">
+                    <input id="pia_t" type="text" required placeholder="Add next action…" aria-label="Add next action" class="flex-1 px-3 py-2 rounded-lg border hairline bg-[var(--card)] text-sm min-h-[38px]" />
+                    <select id="pia_c" aria-label="Context" class="px-2.5 py-2 rounded-lg border hairline bg-[var(--card)] text-xs min-h-[38px]">
+                      ${CONTEXTS.map((c) => `<option value="${c}">${c}</option>`).join('')}
+                    </select>
+                    <button type="submit" class="px-3 py-2 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] min-h-[38px]">Add</button>
+                  </form>
+
+                  <div class="space-y-4">
+                    <div>
+                      <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] pb-1.5 border-b hairline">Open · ${openA.length}</h3>
+                      ${openA.length ? `<ul class="divide-y hairline">${openA.map((a) => taskRow(a, { ns: 'po', hideProject: true, allowDelegate: true })).join('')}</ul>` : `<p class="py-3 text-xs text-[var(--muted-foreground)]">None yet.</p>`}
+                    </div>
+                    ${waitA.length ? `
+                      <div>
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] pb-1.5 border-b hairline">Waiting · ${waitA.length}</h3>
+                        <ul class="divide-y hairline">${waitA.map((w) => `<li class="py-2 text-xs flex justify-between gap-2"><span>${esc(w.title)}</span><span class="text-[var(--muted-foreground)]">${esc(w.waiting_for_label)}</span></li>`).join('')}</ul>
+                      </div>
+                    ` : ''}
+                    ${doneA.length ? `
+                      <div>
+                        <h3 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)] pb-1.5 border-b hairline">Done · ${doneA.length}</h3>
+                        <ul class="divide-y hairline">${doneA.map((a) => taskRow(a, { ns: 'pd', hideProject: true, hideDate: true })).join('')}</ul>
+                      </div>
+                    ` : ''}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      function renderActions() {
+        const st = store();
+        let list = st.actions.filter((a) => a.status === 'open' || (state.actionShowDone && a.status === 'done'));
+        if (state.actionContextFilter !== 'all') list = list.filter((a) => a.context === state.actionContextFilter);
+        list = [...list].sort((a, b) => {
+          if (a.status !== b.status) return a.status === 'open' ? -1 : 1;
+          if (state.actionSort === 'schedule_date') {
+            if (a.schedule_date && b.schedule_date) return a.schedule_date.localeCompare(b.schedule_date);
+            return a.schedule_date ? -1 : b.schedule_date ? 1 : 0;
+          }
+          if (state.actionSort === 'project') return (projectById(a.project_id)?.title || 'zzz').localeCompare(projectById(b.project_id)?.title || 'zzz');
+          return b.created_at.localeCompare(a.created_at);
+        });
+
+        return `
+          <div class="max-w-4xl space-y-6">
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+              <div class="flex items-baseline gap-3">
+                <h1 id="page-heading" tabindex="-1" class="text-3xl font-semibold display-tight">Actions</h1>
+                <span class="text-sm text-[var(--muted-foreground)] tabular-nums">${list.length}</span>
+              </div>
+              <button type="button" id="btn-anew" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] min-h-[34px]">${icon('plus', 'w-3.5 h-3.5')} New</button>
+            </div>
+            <div class="spec-tag inline-block">SQLite CHECK on schedule_kind/date · completeAction() hook · DA pp. 8 &amp; 15</div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-2 border-b hairline">
+              <div class="flex gap-1 overflow-x-auto whitespace-nowrap">
+                ${['all', ...CONTEXTS].map((ctx) => `
+                  <button type="button" data-cf="${ctx}" class="px-2.5 py-1 rounded-md text-xs ${ctx === 'all' ? '' : 'font-mono'} ${state.actionContextFilter === ctx ? 'bg-[var(--foreground)] text-[var(--background)] font-medium' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${ctx === 'all' ? 'All' : ctx}</button>
+                `).join('')}
+              </div>
+              <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chk-sdone" ${state.actionShowDone ? 'checked' : ''} class="w-3.5 h-3.5" /> Done</label>
+                <select id="sel-sort" aria-label="Sort actions" class="px-2 py-1 rounded-md border hairline bg-[var(--card)] text-xs text-[var(--foreground)]">
+                  <option value="schedule_date" ${state.actionSort === 'schedule_date' ? 'selected' : ''}>Date</option>
+                  <option value="created_at" ${state.actionSort === 'created_at' ? 'selected' : ''}>Newest</option>
+                  <option value="project" ${state.actionSort === 'project' ? 'selected' : ''}>Project</option>
+                </select>
+              </div>
+            </div>
+
+            ${list.length
+              ? `<ul class="divide-y hairline">${list.map((a) => taskRow(a, { ns: 'ac', hintLast: true, allowDelegate: true })).join('')}</ul>`
+              : `<p class="py-10 text-center text-sm text-[var(--muted-foreground)]">No actions.</p>`}
+          </div>
+        `;
+      }
+
+      function renderWaiting(s) {
+        const list = [...s.waiting].sort((a, b) => (a.delegated_at || '').localeCompare(b.delegated_at || ''));
+        return `
+          <div class="max-w-3xl space-y-6">
+            <div class="flex items-baseline justify-between gap-3">
+              <div class="flex items-baseline gap-3">
+                <h1 id="page-heading" tabindex="-1" class="text-3xl font-semibold display-tight">Waiting</h1>
+                <span class="text-sm text-[var(--muted-foreground)] tabular-nums">${list.length}</span>
+              </div>
+              <button type="button" id="btn-nw" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] min-h-[34px]">${icon('plus', 'w-3.5 h-3.5')} New</button>
+            </div>
+            <div class="spec-tag inline-block">actions WHERE status = 'waiting' · DA pp. 13 &amp; 15</div>
+
+            ${list.length ? `
+              <ul class="divide-y hairline border-y hairline">
+                ${list.map((w) => `
+                  <li class="task-row py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-sm font-medium truncate">${esc(w.title)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] tabular-nums">${esc(w.waiting_for_label)} · ${daysBetween(w.delegated_at || TODAY, TODAY)}d${w.project_id ? ` · ${esc(projectById(w.project_id)?.title || '')}` : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-wr="${w.id}" class="px-2.5 py-1 rounded-md text-xs font-medium border hairline surface-hover min-h-[30px]">Received</button>
+                      <button type="button" data-wc="${w.id}" class="px-2.5 py-1 rounded-md text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] surface-hover min-h-[30px]">Follow up</button>
+                    </div>
+                  </li>
+                `).join('')}
+              </ul>
+            ` : `<p class="py-10 text-center text-sm text-[var(--muted-foreground)]">Nothing pending.</p>`}
+          </div>
+        `;
+      }
+
+      function renderSomeday(s) {
+        const items = s.someday.filter((x) => state.somedayFilter === 'all' || x.review_mode === state.somedayFilter);
+        return `
+          <div class="max-w-3xl space-y-6">
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+              <div class="flex items-baseline gap-4">
+                <h1 id="page-heading" tabindex="-1" class="text-3xl font-semibold display-tight">Someday</h1>
+                <div class="flex gap-1 text-xs">
+                  ${[['all', 'All'], ['weekly', 'Weekly'], ['future_date', 'Dated']].map(([id, lbl]) => `
+                    <button type="button" data-sf="${id}" class="px-2 py-1 rounded-md ${state.somedayFilter === id ? 'bg-[var(--foreground)] text-[var(--background)] font-medium' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'}">${lbl}</button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+            <div class="spec-tag inline-block">someday_items · review_mode ('weekly' | 'future_date') · DA p. 10</div>
+
+            <form id="f-sd" class="flex flex-col sm:flex-row gap-2">
+              <input id="sd_t" type="text" required placeholder="Add idea…" aria-label="Someday idea" class="flex-1 px-3 py-2 rounded-lg border hairline bg-[var(--card)] text-sm min-h-[38px]" />
+              <select id="sd_m" aria-label="Review mode" class="px-2.5 py-2 rounded-lg border hairline bg-[var(--card)] text-xs min-h-[38px]">
+                <option value="weekly">Weekly</option>
+                <option value="future_date">Date</option>
+              </select>
+              <input id="sd_d" type="date" value="2027-02-15" aria-label="Review date" class="hidden px-2.5 py-2 rounded-lg border hairline bg-[var(--card)] text-xs min-h-[38px]" />
+              <button type="submit" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] min-h-[38px]">Add</button>
+            </form>
+
+            ${items.length ? `
+              <ul class="divide-y hairline border-y hairline">
+                ${items.map((x) => `
+                  <li class="task-row py-3 flex items-center justify-between gap-3">
+                    <div class="min-w-0 flex items-center gap-2.5">
+                      <span class="text-sm truncate">${esc(x.title)}</span>
+                      <span class="text-xs pill-muted px-1.5 py-0.5 rounded shrink-0 tabular-nums">${x.review_mode === 'future_date' ? fmtDate(x.review_date) : 'Weekly'}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-sa="${x.id}" class="px-2.5 py-1 rounded-md text-xs font-medium border hairline surface-hover min-h-[30px]">Activate</button>
+                      <button type="button" data-sd-drop="${x.id}" class="px-2 py-1 rounded-md text-xs text-[var(--error)] surface-hover min-h-[30px]">Drop</button>
+                    </div>
+                  </li>
+                `).join('')}
+              </ul>
+            ` : `<p class="py-10 text-center text-sm text-[var(--muted-foreground)]">Empty.</p>`}
+          </div>
+        `;
+      }
+
+      function renderReview(s) {
+        const wr = store().weeklyReview;
+        const done = Object.keys(wr.current.steps).length;
+        const m = {
+          inbox: [s.inbox.length, 'inbox', 'process', s.inbox.length > 0],
+          stalled: [s.stalled.length, 'stalled', 'projects', s.stalled.length > 0],
+          waiting: [s.waiting.length, 'waiting', 'waiting', false],
+          overdue: [s.overdue.length, 'overdue', 'today', s.overdue.length > 0],
+          upcoming: [s.upcoming.length, 'upcoming', 'actions', false],
+          openActions: [s.openActions.length, 'open', 'actions', false],
+          someday: [s.someday.length, 'someday', 'someday', false],
+        };
+        return `
+          <div class="max-w-3xl space-y-6">
+            <div class="flex flex-wrap items-baseline justify-between gap-3">
+              <div class="flex items-baseline gap-3">
+                <h1 id="page-heading" tabindex="-1" class="text-3xl font-semibold display-tight">Review</h1>
+                <span class="text-sm text-[var(--muted-foreground)] tabular-nums">${done}/10</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btn-rr" class="px-2.5 py-1.5 rounded-lg text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] min-h-[34px]">Reset</button>
+                <button type="button" id="btn-rf" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] min-h-[34px]">Finish</button>
+              </div>
+            </div>
+            <div class="spec-tag inline-block">weekly_reviews · live counts via getDashboardSummary() · DA p. 17</div>
+
+            <progress max="10" value="${done}" class="w-full h-1.5"></progress>
+
+            <ol class="divide-y hairline border-y hairline">
+              ${REVIEW_STEPS.map((st, i) => {
+                const ts = wr.current.steps[st.id];
+                const met = st.metric ? m[st.metric] : null;
+                return `
+                  <li class="py-3 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <input type="checkbox" id="rv_${st.id}" data-rv="${st.id}" ${ts ? 'checked' : ''} class="check-ring" />
+                      <label for="rv_${st.id}" class="text-sm cursor-pointer truncate ${ts ? 'line-through text-[var(--muted-foreground)]' : ''}">${i + 1}. ${esc(st.title)}</label>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                      ${met ? `<button type="button" data-nav="${met[2]}" class="text-xs px-2 py-0.5 rounded tabular-nums ${met[3] ? 'soft-warn font-medium' : 'pill-muted hover:text-[var(--foreground)]'}">${met[0]} ${met[1]}</button>` : ''}
+                      ${ts ? `<span class="text-xs font-mono text-[var(--muted-foreground)] hidden sm:inline">${fmtTime(ts)}</span>` : ''}
+                    </div>
+                  </li>
+                `;
+              }).join('')}
+            </ol>
+
+            ${wr.history.length ? `
+              <div class="space-y-1.5">
+                <h2 class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Past reviews</h2>
+                <ul class="space-y-1 text-xs text-[var(--muted-foreground)]">
+                  ${wr.history.map((h) => `<li class="flex justify-between"><span>${fmtDate(h.completed_at.slice(0, 10))}</span><span class="tabular-nums">${h.steps_count}/10</span></li>`).join('')}
+                </ul>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      function badge(id, s) {
+        if (id === 'inbox' || id === 'process') return s.inbox.length ? [s.inbox.length, false] : null;
+        if (id === 'projects') return s.stalled.length ? [s.stalled.length, true] : null;
+        if (id === 'waiting') return s.waiting.length ? [s.waiting.length, false] : null;
+        return null;
+      }
+
+      function renderShell(s) {
+        const p = principal();
+        const body =
+          state.route === 'today' ? renderToday(s) :
+          state.route === 'inbox' ? renderInbox(s) :
+          state.route === 'process' ? renderProcess(s) :
+          state.route === 'projects' ? renderProjects() :
+          state.route === 'actions' ? renderActions() :
+          state.route === 'waiting' ? renderWaiting(s) :
+          state.route === 'someday' ? renderSomeday(s) :
+          renderReview(s);
+
+        return `
+          <div class="min-h-[100dvh] flex flex-col md:flex-row">
+            <!-- Slim minimal sidebar -->
+            <aside class="hidden md:flex md:w-52 md:shrink-0 md:flex-col border-r hairline bg-[var(--sidebar)] sticky top-0 h-[100dvh]">
+              <div class="px-4 py-4 flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-md bg-[var(--foreground)] text-[var(--background)] inline-flex items-center justify-center font-semibold text-xs">C</span>
+                <span class="text-sm font-semibold tracking-tight">ClearMind</span>
+              </div>
+
+              <nav aria-label="Primary" class="flex-1 px-2 py-1 space-y-0.5 overflow-y-auto">
+                ${ROUTES.map((r) => {
+                  const b = badge(r.id, s);
+                  return `
+                    <button type="button" data-nav="${r.id}" ${state.route === r.id ? 'aria-current="page"' : ''}
+                      class="nav-item w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-sm text-[var(--muted-foreground)] hover:text-[var(--foreground)] surface-hover min-h-[34px]">
+                      <span class="flex items-center gap-2.5 min-w-0">${icon(r.icon, 'w-4 h-4')}<span>${r.label}</span></span>
+                      ${b ? `<span class="text-xs tabular-nums flex items-center gap-1 ${b[1] ? 'text-[var(--warning)] font-medium' : 'text-[var(--muted-foreground)]'}">${b[1] ? '<span class="w-1.5 h-1.5 rounded-full tint-warn-dot"></span>' : ''}${b[0]}</span>` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </nav>
+
+              <div class="p-3 border-t hairline space-y-2.5">
+                <div class="flex items-center gap-2 px-1">
+                  <span class="w-6 h-6 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-semibold inline-flex items-center justify-center shrink-0">${p.initials}</span>
+                  <span class="text-xs font-medium truncate flex-1">${esc(p.name)}</span>
+                </div>
+                <div class="flex gap-1 p-0.5 rounded-md bg-[var(--background)] border hairline text-xs">
+                  <button type="button" data-switch="dev-alice" class="flex-1 py-1 rounded ${state.currentUserId === 'dev-alice' ? 'bg-[var(--card)] font-semibold shadow-sm text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">Alice</button>
+                  <button type="button" data-switch="dev-bob" class="flex-1 py-1 rounded ${state.currentUserId === 'dev-bob' ? 'bg-[var(--card)] font-semibold shadow-sm text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">Bob</button>
+                </div>
+                <div class="flex items-center justify-between px-1 text-xs text-[var(--muted-foreground)]">
+                  <button type="button" id="btn-specs" aria-pressed="${state.showSpecs}" class="inline-flex items-center gap-1 hover:text-[var(--foreground)] ${state.showSpecs ? 'text-[var(--link)] font-medium' : ''}">${icon('code', 'w-3.5 h-3.5')} Specs</button>
+                  <button type="button" id="btn-reset" title="Reset sample data" aria-label="Reset sample data" class="hover:text-[var(--foreground)] p-1">${icon('rotateCcw', 'w-3.5 h-3.5')}</button>
+                  <button type="button" id="btn-signout" title="Sign out" aria-label="Sign out" class="hover:text-[var(--foreground)] p-1">${icon('logOut', 'w-3.5 h-3.5')}</button>
+                </div>
+              </div>
+            </aside>
+
+            <!-- Compact mobile top bar -->
+            <div class="md:hidden sticky top-0 z-30 border-b hairline bg-[var(--sidebar)]">
+              <div class="px-3 py-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-md bg-[var(--foreground)] text-[var(--background)] inline-flex items-center justify-center font-semibold text-xs">C</span>
+                  <span class="text-sm font-semibold">ClearMind</span>
+                </div>
+                <button type="button" popovertarget="mobile-nav-popover" aria-controls="mobile-nav-popover" class="p-1.5 rounded-md border hairline bg-[var(--card)]" aria-label="Menu">${icon('menu', 'w-4 h-4')}</button>
+              </div>
+              <nav aria-label="Quick navigation" class="px-3 pb-2 flex gap-1.5 overflow-x-auto whitespace-nowrap">
+                ${ROUTES.map((r) => `<button type="button" data-nav="${r.id}" ${state.route === r.id ? 'aria-current="page"' : ''} class="nav-pill px-2.5 py-1 rounded-full text-xs border hairline bg-[var(--card)] min-h-[30px]">${r.label}</button>`).join('')}
+              </nav>
+              <div id="mobile-nav-popover" popover="auto" class="p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-semibold">${esc(p.name)}</span>
+                  <button type="button" popovertarget="mobile-nav-popover" popovertargetaction="hide" aria-label="Close menu">${icon('x', 'w-4 h-4')}</button>
+                </div>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <button type="button" data-switch="dev-alice" class="py-1.5 rounded-md text-xs border ${state.currentUserId === 'dev-alice' ? 'border-[var(--primary)] soft-pri font-semibold' : 'hairline'}">Alice</button>
+                  <button type="button" data-switch="dev-bob" class="py-1.5 rounded-md text-xs border ${state.currentUserId === 'dev-bob' ? 'border-[var(--primary)] soft-pri font-semibold' : 'hairline'}">Bob</button>
+                </div>
+                <div class="flex justify-between pt-2 border-t hairline text-xs text-[var(--muted-foreground)]">
+                  <button type="button" id="btn-specs-m">Specs: ${state.showSpecs ? 'ON' : 'OFF'}</button>
+                  <button type="button" id="btn-reset-m">Reset</button>
+                  <button type="button" id="btn-signout-m">Sign out</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Spacious main canvas -->
+            <main class="flex-1 min-w-0 px-5 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 max-w-6xl w-full mx-auto">
+              ${body}
+            </main>
+          </div>
+        `;
+      }
+
+      function render(focusHeading = false) {
+        document.body.classList.toggle('show-specs', state.showSpecs);
+        const r = ROUTES.find((x) => x.id === state.route);
+        document.title = state.signedIn
+          ? `${r?.label || 'App'} | ClearMind`
+          : state.publicView === 'signin'
+            ? 'Sign In | ClearMind'
+            : 'ClearMind — Clear your head';
+        document.getElementById('app-root').innerHTML = state.signedIn
+          ? renderShell(getSummary())
+          : state.publicView === 'signin'
+            ? renderSignIn()
+            : renderLanding();
+        bind();
+        if (focusHeading) document.getElementById('page-heading')?.focus({ preventScroll: false });
+      }
+
+      function bind() {
+        document.querySelectorAll('[data-nav]').forEach((el) => el.addEventListener('click', () => navigate(el.dataset.nav, { projectFilter: el.dataset.projectFilter, contextFilter: el.dataset.contextFilter })));
+        document.querySelectorAll('[data-signin]').forEach((el) => el.addEventListener('click', () => { state.currentUserId = el.dataset.signin; state.signedIn = true; state.route = 'today'; render(true); }));
+        const goSignIn = () => { state.signedIn = false; state.publicView = 'signin'; render(true); };
+        document.getElementById('btn-go-signin')?.addEventListener('click', goSignIn);
+        document.querySelectorAll('[data-go-signin]').forEach((el) => el.addEventListener('click', goSignIn));
+        document.getElementById('btn-go-landing')?.addEventListener('click', () => { state.signedIn = false; state.publicView = 'landing'; render(true); });
+        document.getElementById('btn-back-to-app')?.addEventListener('click', () => { state.signedIn = true; render(true); });
+        document.querySelectorAll('[data-switch]').forEach((el) => el.addEventListener('click', () => switchUser(el.dataset.switch)));
+        const toggleSpecs = () => { state.showSpecs = !state.showSpecs; render(false); };
+        document.getElementById('btn-specs')?.addEventListener('click', toggleSpecs);
+        document.getElementById('btn-specs-m')?.addEventListener('click', toggleSpecs);
+        document.getElementById('btn-reset')?.addEventListener('click', resetAll);
+        document.getElementById('btn-reset-m')?.addEventListener('click', resetAll);
+        const signOut = () => { const p = document.getElementById('mobile-nav-popover'); if (p) try { p.hidePopover(); } catch {} state.signedIn = false; state.publicView = 'landing'; render(true); };
+        document.getElementById('btn-signout')?.addEventListener('click', signOut);
+        document.getElementById('btn-signout-m')?.addEventListener('click', signOut);
+
+        document.getElementById('btn-today-new')?.addEventListener('click', () => openNewActionModal());
+        document.getElementById('f-today-cap')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const el = document.getElementById('tc_input');
+          const t = el.value.trim(); if (!t) return;
+          store().inbox.push({ id: uid('in'), title: t, notes: '', source_url: '', created_at: new Date().toISOString(), processed_at: null, disposition: null, ref_note: '' });
+          el.value = ''; toast('Captured to Inbox'); render(false);
+        });
+
+        document.querySelectorAll('[data-open-project]').forEach((el) => el.addEventListener('click', () => navigate('projects', { selectedProjectId: el.dataset.openProject, projectFilter: 'all' })));
+        document.querySelectorAll('[data-toggle-action]').forEach((el) => el.addEventListener('change', () => completeAction(el.dataset.toggleAction)));
+        document.querySelectorAll('[data-delegate]').forEach((el) => el.addEventListener('click', () => { const a = store().actions.find((x) => x.id === el.dataset.delegate); if (a) openDelegateModal(a); }));
+
+        // Overdue actions
+        document.querySelectorAll('[data-overdue-move]').forEach((el) => el.addEventListener('click', () => {
+          const a = store().actions.find((x) => x.id === el.dataset.overdueMove); if (!a) return;
+          a.schedule_kind = 'asap'; a.schedule_date = null; toast('Moved to Next Actions'); render(false);
+        }));
+        document.querySelectorAll('[data-overdue-resched]').forEach((el) => el.addEventListener('click', () => {
+          const a = store().actions.find((x) => x.id === el.dataset.overdueResched); if (a) openRescheduleModal(a);
+        }));
+        document.querySelectorAll('[data-overdue-cancel]').forEach((el) => el.addEventListener('click', () => {
+          const a = store().actions.find((x) => x.id === el.dataset.overdueCancel); if (!a) return;
+          a.status = 'cancelled'; a.done_at = TODAY; toast('Cancelled'); render(false);
+        }));
+
+        // Inbox
+        document.getElementById('f-cap')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const t = document.getElementById('in_t').value.trim(); if (!t) return;
+          const item = { id: uid('in'), title: t, notes: document.getElementById('in_n').value.trim(), source_url: document.getElementById('in_u').value.trim(), created_at: new Date().toISOString(), processed_at: null, disposition: null, ref_note: '' };
+          if (e.submitter?.dataset.mode === 'process') { store().inbox.unshift(item); navigate('process'); }
+          else { store().inbox.push(item); toast('Added to Inbox'); render(false); }
+        });
+        document.querySelectorAll('[data-trig]').forEach((el) => el.addEventListener('click', () => {
+          const i = document.getElementById('in_t'); if (!i) return; i.focus(); if (!i.value.trim()) i.value = `${el.dataset.trig}: `;
+        }));
+
+        // Process
+        document.querySelectorAll('[data-pc]').forEach((el) => el.addEventListener('click', () => { state.processChoice = el.dataset.pc; render(false); }));
+        const fProc = document.getElementById('f-proc');
+        if (fProc) {
+          wireWhenSelector(fProc, 'pr', (k) => { state.processScheduleKind = k; });
+          fProc.querySelector('#pr_sm')?.addEventListener('change', (e) => fProc.querySelector('#pr_sd')?.classList.toggle('hidden', e.target.value !== 'future_date'));
+          fProc.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const cur = store().inbox.find((i) => !i.processed_at); if (!cur) return;
+            const c = state.processChoice;
+            if (c === 'discard') { cur.disposition = 'discard'; toast('Discarded'); }
+            else if (c === 'do2m') { cur.disposition = 'done_2m'; toast('Done'); }
+            else if (c === 'reference') { cur.disposition = 'reference'; cur.ref_note = fProc.querySelector('#pr_note').value.trim(); cur.source_url = fProc.querySelector('#pr_url').value.trim(); toast('Saved as reference'); }
+            else if (c === 'someday') {
+              const m = fProc.querySelector('#pr_sm').value;
+              store().someday.unshift({ id: uid('sd'), title: fProc.querySelector('#pr_st').value.trim(), notes: cur.notes, source_url: cur.source_url, review_mode: m, review_date: m === 'future_date' ? fProc.querySelector('#pr_sd').value : '', archived_at: null });
+              cur.disposition = 'someday'; toast('Moved to Someday');
+            } else if (c === 'delegate') {
+              const who = fProc.querySelector('#pr_dw').value.trim(); if (!who) return;
+              store().actions.unshift({ id: uid('act'), project_id: null, context: '@computer', title: fProc.querySelector('#pr_dt').value.trim(), notes: cur.notes, schedule_kind: 'asap', schedule_date: null, status: 'waiting', waiting_for_label: who, delegated_at: fProc.querySelector('#pr_dd').value || TODAY, created_at: TODAY, done_at: null });
+              cur.disposition = 'waiting'; toast(`Waiting on ${who}`);
+            } else if (c === 'action') {
+              const k = fProc.querySelector('input[name="pr_kind"]:checked')?.value || 'asap';
+              const d = k === 'asap' ? null : fProc.querySelector('#pr_date').value; if (k !== 'asap' && !d) return;
+              store().actions.unshift({ id: uid('act'), project_id: fProc.querySelector('#pr_ap').value || null, context: fProc.querySelector('#pr_ac').value, title: fProc.querySelector('#pr_at').value.trim(), notes: cur.notes, schedule_kind: k, schedule_date: d, status: 'open', waiting_for_label: '', delegated_at: null, created_at: TODAY, done_at: null });
+              cur.disposition = 'action'; toast('Added to Actions');
+            } else if (c === 'project') {
+              const pt = fProc.querySelector('#pr_pt').value.trim(); const pf = fProc.querySelector('#pr_pf').value.trim(); if (!pt || !pf) return;
+              const p = { id: uid('proj'), title: pt, outcome: fProc.querySelector('#pr_po').value.trim(), purpose: '', plan_notes: cur.notes, due_date: '', status: 'active', created_at: TODAY, done_at: null };
+              store().projects.unshift(p);
+              store().actions.unshift({ id: uid('act'), project_id: p.id, context: fProc.querySelector('#pr_px').value, title: pf, notes: '', schedule_kind: 'asap', schedule_date: null, status: 'open', waiting_for_label: '', delegated_at: null, created_at: TODAY, done_at: null });
+              cur.disposition = 'project'; toast('Project created');
+            }
+            cur.processed_at = new Date().toISOString();
+            state.processScheduleKind = 'asap';
+            render(false);
+          });
+        }
+
+        // Projects
+        document.getElementById('btn-np')?.addEventListener('click', openNewProjectModal);
+        document.querySelectorAll('[data-pf]').forEach((el) => el.addEventListener('click', () => { state.projectFilter = el.dataset.pf; render(false); }));
+        document.querySelectorAll('[data-sp]').forEach((el) => el.addEventListener('click', () => { state.selectedProjectId = el.dataset.sp; state.mobileProjectDetailOpen = true; render(false); }));
+        document.getElementById('btn-pm-back')?.addEventListener('click', () => { state.mobileProjectDetailOpen = false; render(false); });
+        document.querySelectorAll('[data-tp]').forEach((el) => el.addEventListener('click', () => {
+          const p = projectById(el.dataset.tp); if (!p) return;
+          p.status = p.status === 'done' ? 'active' : 'done'; p.done_at = p.status === 'done' ? TODAY : null;
+          toast(p.status === 'done' ? 'Project completed' : 'Project reopened'); render(false);
+        }));
+        document.getElementById('f-pia')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const t = document.getElementById('pia_t').value.trim(); if (!t || !state.selectedProjectId) return;
+          store().actions.unshift({ id: uid('act'), project_id: state.selectedProjectId, context: document.getElementById('pia_c').value, title: t, notes: '', schedule_kind: 'asap', schedule_date: null, status: 'open', waiting_for_label: '', delegated_at: null, created_at: TODAY, done_at: null });
+          toast('Action added'); render(false);
+        });
+
+        // Actions
+        document.getElementById('btn-anew')?.addEventListener('click', () => openNewActionModal());
+        document.querySelectorAll('[data-cf]').forEach((el) => el.addEventListener('click', () => { state.actionContextFilter = el.dataset.cf; render(false); }));
+        document.getElementById('chk-sdone')?.addEventListener('change', (e) => { state.actionShowDone = e.target.checked; render(false); });
+        document.getElementById('sel-sort')?.addEventListener('change', (e) => { state.actionSort = e.target.value; render(false); });
+
+        // Waiting
+        document.getElementById('btn-nw')?.addEventListener('click', openNewWaitingModal);
+        document.querySelectorAll('[data-wr]').forEach((el) => el.addEventListener('click', () => {
+          const w = store().actions.find((x) => x.id === el.dataset.wr); if (!w) return;
+          w.status = 'done'; w.done_at = TODAY; toast('Received'); render(false);
+        }));
+        document.querySelectorAll('[data-wc]').forEach((el) => el.addEventListener('click', () => {
+          const w = store().actions.find((x) => x.id === el.dataset.wc); if (w) openConvertWaitingModal(w);
+        }));
+
+        // Someday
+        document.querySelectorAll('[data-sf]').forEach((el) => el.addEventListener('click', () => { state.somedayFilter = el.dataset.sf; render(false); }));
+        document.getElementById('sd_m')?.addEventListener('change', (e) => document.getElementById('sd_d')?.classList.toggle('hidden', e.target.value !== 'future_date'));
+        document.getElementById('f-sd')?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const t = document.getElementById('sd_t').value.trim(); if (!t) return;
+          const m = document.getElementById('sd_m').value;
+          store().someday.unshift({ id: uid('sd'), title: t, notes: '', source_url: '', review_mode: m, review_date: m === 'future_date' ? document.getElementById('sd_d').value : '', archived_at: null });
+          toast('Added to Someday'); render(false);
+        });
+        document.querySelectorAll('[data-sa]').forEach((el) => el.addEventListener('click', () => {
+          const x = store().someday.find((i) => i.id === el.dataset.sa); if (x) openActivateSomedayModal(x);
+        }));
+        document.querySelectorAll('[data-sd-drop]').forEach((el) => el.addEventListener('click', () => {
+          const x = store().someday.find((i) => i.id === el.dataset.sdDrop); if (!x) return;
+          x.archived_at = TODAY; toast('Dropped'); render(false);
+        }));
+
+        // Review
+        document.querySelectorAll('[data-rv]').forEach((el) => el.addEventListener('change', () => {
+          const st = store().weeklyReview.current.steps;
+          if (el.checked) st[el.dataset.rv] = new Date().toISOString(); else delete st[el.dataset.rv];
+          render(false);
+        }));
+        document.getElementById('btn-rr')?.addEventListener('click', () => { store().weeklyReview.current = { started_at: new Date().toISOString(), steps: {} }; toast('Reset'); render(false); });
+        document.getElementById('btn-rf')?.addEventListener('click', () => {
+          const wr = store().weeklyReview; const n = Object.keys(wr.current.steps).length;
+          wr.history.unshift({ completed_at: new Date().toISOString(), steps_count: n });
+          wr.current = { started_at: new Date().toISOString(), steps: {} };
+          toast(`Review logged (${n}/10)`); render(false);
+        });
+      }
+
+      // Keyboard shortcut: '/' focuses Today quick capture
+      document.addEventListener('keydown', (e) => {
+        if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          const tag = document.activeElement?.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+          const cap = document.getElementById('tc_input') || document.getElementById('in_t');
+          if (cap) { e.preventDefault(); cap.focus(); }
+        }
+      });
+
+      // ARIA sync for :user-invalid
+      const syncAria = (el) => {
+        if (!el.matches?.('input, select, textarea')) return;
+        const bad = el.matches(':user-invalid');
+        el.setAttribute('aria-invalid', bad ? 'true' : 'false');
+        const eid = el.dataset?.error;
+        if (!eid) return;
+        const ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter((x) => x && x !== eid);
+        if (bad) ids.push(eid);
+        if (ids.length) el.setAttribute('aria-describedby', ids.join(' '));
+        else el.removeAttribute('aria-describedby');
+      };
+      document.addEventListener('blur', (e) => syncAria(e.target), true);
+      document.addEventListener('input', (e) => { if (e.target.hasAttribute?.('aria-invalid')) syncAria(e.target); });
+      document.addEventListener('change', (e) => syncAria(e.target), true);
+      document.addEventListener('invalid', (e) => syncAria(e.target), true);
+
+      render(false);
+    })();
+  </script>
+</body>
+</html>
